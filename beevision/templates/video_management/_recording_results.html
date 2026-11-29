@@ -1,0 +1,36 @@
+{# HTMX fragment: recording search results #}
+{% if recordings %}
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="text-left text-xs text-gray-500 border-b border-gray-800">
+        <th class="pb-2">Start</th>
+        <th class="pb-2">End</th>
+        <th class="pb-2">Duration</th>
+        <th class="pb-2">Resolution</th>
+        <th class="pb-2">Codec</th>
+        <th class="pb-2">Size</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in recordings %}
+        <tr class="border-b border-gray-800/50 hover:bg-gray-800/30">
+          <td class="py-2 font-mono text-xs text-gray-300">{{ r.started_at|date:"d M H:i:s" }}</td>
+          <td class="py-2 font-mono text-xs text-gray-400">{{ r.ended_at|date:"H:i:s"|default:"ongoing" }}</td>
+          <td class="py-2 text-xs text-gray-400">{{ r.duration_display }}</td>
+          <td class="py-2 text-xs">{{ r.resolution|default:"—" }}</td>
+          <td class="py-2 text-xs uppercase text-gray-400">{{ r.codec }}</td>
+          <td class="py-2 text-xs text-gray-400">
+            {% if r.file_size_bytes %}
+              {{ r.file_size_bytes|filesizeformat }}
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="text-xs text-gray-600 mt-2">{{ recordings|length }} recording{{ recordings|length|pluralize }} found.</p>
+{% else %}
+  <p class="text-sm text-gray-500 text-center py-6">
+    No recordings found in the selected time window.
+  </p>
+{% endif %}

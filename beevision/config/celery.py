@@ -1,0 +1,23 @@
+"""
+BeeVision — Celery Application
+"""
+
+import os
+
+from celery import Celery
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "beevision.config.settings.production")
+
+app = Celery("beevision")
+
+# Load configuration from Django settings, using the CELERY_ namespace.
+app.config_from_object("django.conf:settings", namespace="CELERY")
+
+# Auto-discover tasks in all INSTALLED_APPS.
+app.autodiscover_tasks()
+
+
+@app.task(bind=True, ignore_result=True)
+def debug_task(self):
+    """Smoke-test task: confirms Celery worker is alive."""
+    print(f"Celery debug_task running on worker: {self.request!r}")

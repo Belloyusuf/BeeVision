@@ -1,0 +1,21 @@
+{# Pending analytics widget — polled every 30s #}
+<div class="card">
+  <h2 class="text-base font-semibold text-white mb-4">AI Analytics</h2>
+
+  <div class="text-center py-3">
+    <div class="text-4xl font-bold {% if pending_count > 0 %}text-amber-400{% else %}text-green-400{% endif %}">
+      {{ pending_count }}
+    </div>
+    <p class="text-xs text-gray-500 mt-1">events awaiting human review</p>
+  </div>
+
+  {% if pending_count > 0 %}
+    <a href="#" class="btn-secondary w-full justify-center mt-3 text-xs">
+      Review events
+    </a>
+  {% else %}
+    <p class="text-xs text-center text-gray-600 mt-3">
+      {% if stub %}Analytics activates in a later milestone.{% else %}All events reviewed.{% endif %}
+    </p>
+  {% endif %}
+</div>

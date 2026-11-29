@@ -1,0 +1,78 @@
+{# HTMX fragment: single camera cell in the wall grid #}
+{% load static %}
+
+{% if session and session.stream_url %}
+  <div class="relative w-full h-full bg-black group" data-camera="{{ camera.code }}">
+
+    {# HLS video player #}
+    <video id="player-{{ camera.code }}"
+           class="w-full h-full object-contain"
+           autoplay muted playsinline
+           data-hls-src="{{ session.stream_url }}">
+    </video>
+
+    {# Camera info overlay — visible on hover #}
+    <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent
+                px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-mono text-white">{{ camera.code }}</span>
+        <span class="text-xs text-gray-300">{{ camera.name }}</span>
+        <span class="status-{{ camera.status }} text-xs">{{ camera.get_status_display }}</span>
+      </div>
+    </div>
+
+    {# Full-screen link #}
+    <a href="{% url 'video_management:camera_live' camera.code %}"
+       class="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity
+              p-1 rounded bg-black/60 text-gray-300 hover:text-white"
+       title="Full screen">
+      <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5"/>
+      </svg>
+    </a>
+
+  </div>
+
+  <script>
+  (function() {
+    var video = document.getElementById('player-{{ camera.code }}');
+    var src = video.getAttribute('data-hls-src');
+    if (!src) return;
+
+    if (typeof Hls === 'undefined') {
+      // HLS.js not loaded yet — set native src as fallback
+      video.src = src;
+      return;
+    }
+    if (Hls.isSupported()) {
+      var hls = new Hls({
+        enableWorker: false,
+        lowLatencyMode: true,
+        backBufferLength: 30,
+        maxBufferLength: 10,
+      });
+      hls.loadSource(src);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.ERROR, function(event, data) {
+        if (data.fatal) {
+          console.error('HLS fatal error on {{ camera.code }}:', data.type);
+        }
+      });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = src;
+    }
+  })();
+  </script>
+
+{% elif stream_error %}
+  {# Error state #}
+  <div class="w-full h-full flex flex-col items-center justify-center bg-gray-900/80 p-2">
+    <svg class="h-6 w-6 text-red-500 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+    </svg>
+    <p class="text-xs text-gray-400 text-center">{{ camera.code }}</p>
+    <p class="text-xs text-red-400 text-center mt-1">{{ stream_error|truncatechars:60 }}</p>
+  </div>
+{% endif %}

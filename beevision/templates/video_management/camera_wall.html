@@ -1,0 +1,82 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Live View{% endblock %}
+
+{% block extra_head %}
+{# HLS.js for browser-side HLS playback — vendored into static/js/ #}
+<script src="{% static 'js/hls.min.js' %}" defer></script>
+{% endblock %}
+
+{% block page_header %}
+  <div class="mb-4 flex items-center justify-between flex-wrap gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-white">Live View</h1>
+      <p class="text-xs text-gray-500">
+        Layout: <span class="text-gray-300">{{ layout.name }}</span>
+        &mdash; {{ layout.grid }} grid
+      </p>
+    </div>
+    <div class="flex gap-2">
+      {# Layout picker #}
+      {% if saved_layouts.count > 1 %}
+        <select id="layout-picker"
+                class="form-input text-sm py-1 px-2 w-40"
+                onchange="window.location = this.value">
+          {% for sl in saved_layouts %}
+            <option value="?layout={{ sl.pk }}" {% if sl.pk == layout.pk %}selected{% endif %}>
+              {{ sl.name }}
+            </option>
+          {% endfor %}
+        </select>
+      {% endif %}
+
+      {# Grid size buttons #}
+      <div class="flex rounded-md overflow-hidden border border-gray-700">
+        {% for label, grid in '1,1x1|4,2x2|9,3x3|16,4x4'|cut:' '|ljust:0|cut:' '|default:'4,2x2'|split:'|' %}
+        {% endfor %}
+        {# Simplified — rendered as links #}
+        <a href="?grid=1x1" class="px-2 py-1 text-xs {% if layout.grid == '1x1' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">1</a>
+        <a href="?grid=2x2" class="px-2 py-1 text-xs {% if layout.grid == '2x2' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">4</a>
+        <a href="?grid=3x3" class="px-2 py-1 text-xs {% if layout.grid == '3x3' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">9</a>
+        <a href="?grid=4x4" class="px-2 py-1 text-xs {% if layout.grid == '4x4' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">16</a>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+{# Camera grid — cells load independently via HTMX #}
+<div class="grid {{ grid_classes }} gap-2 w-full"
+     style="height: calc(100vh - 11rem);">
+
+  {% for camera in cameras_in_layout %}
+    {% if camera %}
+      <div class="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden relative group"
+           hx-get="{% url 'video_management:wall_cell' camera.code %}"
+           hx-trigger="load"
+           hx-target="this"
+           hx-swap="innerHTML">
+        {# Loading skeleton while HTMX fetches the cell #}
+        <div class="absolute inset-0 flex items-center justify-center">
+          <div class="text-center">
+            <div class="text-xs text-gray-600 font-mono">{{ camera.code }}</div>
+            <div class="mt-2 text-xs text-gray-700 animate-pulse">connecting…</div>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      {# Empty slot #}
+      <div class="bg-gray-900/30 border border-gray-800/50 rounded-lg flex items-center justify-center">
+        <span class="text-xs text-gray-700">Empty slot</span>
+      </div>
+    {% endif %}
+  {% empty %}
+    <div class="col-span-full text-center py-16 text-gray-500">
+      <p class="text-sm">No cameras in this layout.</p>
+      <p class="text-xs mt-1">Use the layout editor to add cameras.</p>
+    </div>
+  {% endfor %}
+
+</div>
+{% endblock %}

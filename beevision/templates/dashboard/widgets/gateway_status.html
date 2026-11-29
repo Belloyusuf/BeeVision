@@ -1,0 +1,23 @@
+{# Gateway status widget — polled every 60s #}
+<div class="card">
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-base font-semibold text-white">Gateways</h2>
+    <span class="text-2xl font-bold text-white">{{ total }}</span>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3 text-center">
+    <div>
+      <div class="text-xl font-bold text-green-400">{{ counts.active|default:0 }}</div>
+      <div class="text-xs text-gray-500 mt-0.5">Active</div>
+    </div>
+    <div>
+      <div class="text-xl font-bold text-red-400">{{ counts.disconnected|default:0 }}</div>
+      <div class="text-xs text-gray-500 mt-0.5">Disconnected</div>
+    </div>
+  </div>
+
+  <div class="mt-3 pt-3 border-t border-gray-800 flex justify-between text-xs text-gray-500">
+    <span>Pending: {{ counts.pending|default:0 }}</span>
+    <span>Disabled: {{ counts.disabled|default:0 }}</span>
+  </div>
+</div>

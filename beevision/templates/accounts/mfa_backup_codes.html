@@ -1,0 +1,40 @@
+{% extends "base/base.html" %}
+
+{% block title %}MFA Backup Codes{% endblock %}
+
+{% block page_header %}
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-white">Save Your Backup Codes</h1>
+    <p class="text-sm text-red-400 mt-1 font-medium">
+      These codes are shown only once. Store them securely before leaving this page.
+    </p>
+  </div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-md">
+  <div class="card border-amber-700">
+
+    <div class="mb-4 rounded-lg px-4 py-3 bg-amber-900/40 border border-amber-700 text-amber-200 text-sm">
+      <strong>Important:</strong> Each backup code can be used once. Use them only if you lose
+      access to your authenticator app. Store these in a secure location such as a password manager
+      or printed and locked away.
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 my-5">
+      {% for code in backup_codes %}
+        <div class="font-mono text-sm bg-gray-800 rounded px-3 py-2 text-amber-300 select-all text-center tracking-wider">
+          {{ code }}
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="flex gap-3 mt-4">
+      <a href="{% url 'accounts:profile' %}" class="btn-primary flex-1 justify-center">
+        I have saved these codes
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+# ============================================================
+# BeeVision — Base Requirements
+# Shared across all environments.
+# Pin every package to an exact version.
+# Run `pip-audit` and `safety check` before each deployment.
+# ============================================================
+
+# --- Django core ---
+Django==4.2.16
+djangorestframework==3.15.2
+django-cors-headers==4.4.0
+django-filter==24.3
+
+# --- Async / channels ---
+channels==4.1.0
+channels-redis==4.2.0
+daphne==4.1.2
+
+# --- Database ---
+psycopg2-binary==2.9.9
+django-extensions==3.2.3
+
+# --- Task queue ---
+celery==5.4.0
+redis==5.1.1
+django-celery-beat==2.7.0
+django-celery-results==2.5.1
+
+# --- Configuration ---
+python-decouple==3.8
+
+# --- Authentication / MFA ---
+django-otp==1.5.3
+qrcode==7.4.2
+
+# --- Cryptography (camera credential encryption) ---
+cryptography==43.0.3
+
+# --- Monitoring ---
+django-prometheus==2.3.1
+prometheus-client==0.21.0
+
+# --- Logging ---
+python-json-logger==2.0.7
+
+# --- Storage (S3 / MinIO) ---
+boto3==1.35.36
+django-storages==1.14.4
+
+# --- Geographic ---
+# PostGIS support via psycopg2 + GeoDjango (built into Django)
+# No extra package needed beyond psycopg2 and GDAL in the Docker image
+
+# --- Utilities ---
+Pillow==10.4.0
+python-dateutil==2.9.0

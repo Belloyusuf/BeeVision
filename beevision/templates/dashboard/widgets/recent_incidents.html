@@ -1,0 +1,52 @@
+{# Recent incidents widget — full width #}
+<div class="card w-full">
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-base font-semibold text-white">Recent Incidents</h2>
+    {% if stub %}
+      <span class="badge badge-gray">Not yet available</span>
+    {% else %}
+      <a href="#" class="text-xs text-amber-400 hover:text-amber-300">View all →</a>
+    {% endif %}
+  </div>
+
+  {% if incidents %}
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-xs text-gray-500 border-b border-gray-800">
+          <th class="pb-2">Reference</th>
+          <th class="pb-2">Title</th>
+          <th class="pb-2">Severity</th>
+          <th class="pb-2">Status</th>
+          <th class="pb-2">Assigned</th>
+          <th class="pb-2">Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for i in incidents %}
+          <tr class="border-b border-gray-800/50">
+            <td class="py-2 font-mono text-xs text-amber-400">{{ i.reference }}</td>
+            <td class="py-2">{{ i.title }}</td>
+            <td class="py-2">
+              {% if i.severity == 'critical' %}<span class="badge badge-red">Critical</span>
+              {% elif i.severity == 'high' %}<span class="badge badge-yellow">High</span>
+              {% elif i.severity == 'medium' %}<span class="badge badge-blue">Medium</span>
+              {% else %}<span class="badge badge-gray">Low</span>{% endif %}
+            </td>
+            <td class="py-2">
+              {% if i.status == 'open' %}<span class="badge badge-blue">Open</span>
+              {% elif i.status == 'in_progress' %}<span class="badge badge-yellow">In Progress</span>
+              {% elif i.status == 'escalated' %}<span class="badge badge-red">Escalated</span>
+              {% else %}<span class="badge badge-green">{{ i.get_status_display }}</span>{% endif %}
+            </td>
+            <td class="py-2 text-gray-400">{{ i.assigned_to.username|default:"—" }}</td>
+            <td class="py-2 text-xs text-gray-500">{{ i.created_at|date:"d M H:i" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="text-sm text-gray-500 text-center py-6">
+      {% if stub %}Incident tracking is activated in a later milestone.{% else %}No incidents in your scope.{% endif %}
+    </p>
+  {% endif %}
+</div>

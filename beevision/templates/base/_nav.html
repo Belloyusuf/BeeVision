@@ -1,0 +1,73 @@
+{% load static %}
+{# BeeVision — Top navigation bar. Height: 4rem (h-16). #}
+
+<nav class="fixed top-0 inset-x-0 z-50 h-16 bg-gray-900 border-b border-gray-800
+            flex items-center justify-between px-6 shadow-lg"
+     aria-label="Top navigation">
+
+  {# Brand mark #}
+  <a href="{% url 'dashboard:home' %}" class="flex items-center gap-2 group" aria-label="BeeVision home">
+    <span class="inline-flex h-8 w-8 items-center justify-center rounded
+                 bg-amber-500 text-gray-950 font-bold text-sm select-none">
+      BV
+    </span>
+    <span class="text-white font-semibold text-lg tracking-tight
+                 group-hover:text-amber-400 transition-colors">
+      BeeVision
+    </span>
+  </a>
+
+  {# Primary nav — authenticated users only #}
+  {% if request.user.is_authenticated %}
+    <div class="hidden md:flex items-center gap-1 text-sm font-medium">
+      <a href="{% url 'dashboard:home' %}" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
+        Dashboard
+      </a>
+      <a href="{% url 'video_management:camera_wall' %}" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
+        Live View
+      </a>
+      <a href="/" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
+        Cameras
+      </a>
+      <a href="/" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
+        Incidents
+      </a>
+    </div>
+  {% endif %}
+
+  {# Right-side controls #}
+  <div class="flex items-center gap-3">
+    {% if request.user.is_authenticated %}
+      {# Notification bell placeholder #}
+      <button type="button"
+              class="relative p-2 rounded-md text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+              aria-label="Notifications">
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M14.857 17.082a23.848 23.848 0 005.454-1.31
+                   A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022
+                   c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0
+                   m5.714 0a3 3 0 11-5.714 0" />
+        </svg>
+      </button>
+
+      {# User menu placeholder #}
+      <div class="flex items-center gap-2 text-sm text-gray-300">
+        <span class="hidden sm:block">{{ request.user.get_full_name|default:request.user.username }}</span>
+        <a href="/accounts/logout/"
+           class="px-3 py-1.5 rounded-md bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white transition-colors text-xs">
+          Sign out
+        </a>
+      </div>
+    {% else %}
+      <a href="/accounts/login/"
+         class="px-4 py-2 rounded-md bg-amber-500 hover:bg-amber-400 text-gray-950 font-semibold text-sm transition-colors">
+        Sign in
+      </a>
+    {% endif %}
+  </div>
+
+</nav>
+
+{# Spacer so content clears the fixed nav #}
+<div class="h-16" aria-hidden="true"></div>

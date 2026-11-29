@@ -1,0 +1,109 @@
+/*
+ * BeeVision — Tailwind CSS entry point.
+ *
+ * Build command (standalone CLI):
+ *   tailwindcss -i beevision/static/css/src/input.css \
+ *               -o beevision/static/css/main.css \
+ *               --minify
+ *
+ * In development (watch mode):
+ *   tailwindcss -i beevision/static/css/src/input.css \
+ *               -o beevision/static/css/main.css \
+ *               --watch
+ *
+ * The compiled output at beevision/static/css/main.css is committed
+ * for local development. In CI it is rebuilt before collectstatic.
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------ */
+/* BeeVision custom base styles                                         */
+/* ------------------------------------------------------------------ */
+@layer base {
+  :root {
+    --color-brand: 245 158 11;   /* amber-500 */
+    --color-surface: 17 24 39;   /* gray-900 */
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-gray-950 text-gray-100;
+  }
+
+  /* Focus rings — visible for keyboard nav */
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-amber-400;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* BeeVision component layer                                            */
+/* ------------------------------------------------------------------ */
+@layer components {
+
+  /* Primary button */
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-md
+           bg-amber-500 hover:bg-amber-400 active:bg-amber-600
+           text-gray-950 font-semibold text-sm transition-colors
+           focus-visible:ring-2 focus-visible:ring-amber-400;
+  }
+
+  /* Secondary / ghost button */
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-md
+           bg-gray-800 hover:bg-gray-700 active:bg-gray-900
+           text-gray-200 font-medium text-sm transition-colors
+           border border-gray-700;
+  }
+
+  /* Danger button */
+  .btn-danger {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-md
+           bg-red-700 hover:bg-red-600 active:bg-red-800
+           text-white font-semibold text-sm transition-colors;
+  }
+
+  /* Card surface */
+  .card {
+    @apply rounded-xl bg-gray-900 border border-gray-800 shadow-sm p-6;
+  }
+
+  /* Form input */
+  .form-input {
+    @apply block w-full rounded-md bg-gray-800 border border-gray-700
+           px-3 py-2 text-sm text-gray-100 placeholder-gray-500
+           focus:border-amber-500 focus:ring-1 focus:ring-amber-500
+           transition-colors;
+  }
+
+  /* Form label */
+  .form-label {
+    @apply block text-sm font-medium text-gray-300 mb-1;
+  }
+
+  /* Status badge base */
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-green  { @apply badge bg-green-900/50 text-green-300; }
+  .badge-red    { @apply badge bg-red-900/50 text-red-300; }
+  .badge-yellow { @apply badge bg-yellow-900/50 text-yellow-300; }
+  .badge-gray   { @apply badge bg-gray-800 text-gray-400; }
+  .badge-blue   { @apply badge bg-blue-900/50 text-blue-300; }
+
+  /* Camera status badges */
+  .status-connected          { @apply badge-green; }
+  .status-authorized         { @apply badge-blue; }
+  .status-offline            { @apply badge-red; }
+  .status-authorization_pending { @apply badge-yellow; }
+  .status-registered         { @apply badge-gray; }
+  .status-disabled           { @apply badge-gray; }
+}

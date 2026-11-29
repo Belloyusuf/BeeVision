@@ -1,0 +1,90 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Sign In{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-8rem)] flex items-center justify-center px-4">
+  <div class="w-full max-w-md">
+
+    {# Logo / brand #}
+    <div class="text-center mb-8">
+      <span class="inline-flex h-14 w-14 items-center justify-center rounded-xl
+                   bg-amber-500 text-gray-950 font-bold text-2xl mb-4">
+        BV
+      </span>
+      <h1 class="text-2xl font-bold text-white">Sign in to BeeVision</h1>
+      <p class="text-sm text-gray-400 mt-1">Restricted system. Authorised personnel only.</p>
+    </div>
+
+    {# Alert messages #}
+    {% if messages %}
+      {% for message in messages %}
+        <div class="mb-4 rounded-lg px-4 py-3
+                    {% if message.tags == 'error' %}bg-red-900/60 border border-red-700 text-red-200
+                    {% elif message.tags == 'warning' %}bg-yellow-900/60 border border-yellow-700 text-yellow-200
+                    {% else %}bg-blue-900/60 border border-blue-700 text-blue-200{% endif %}
+                    text-sm" role="alert">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {# Timeout notification #}
+    {% if request.GET.reason == 'timeout' %}
+      <div class="mb-4 rounded-lg px-4 py-3 bg-yellow-900/60 border border-yellow-700 text-yellow-200 text-sm" role="alert">
+        Your session expired due to inactivity. Please sign in again.
+      </div>
+    {% endif %}
+
+    {# Login form #}
+    <div class="card">
+      <form method="post" action="{% url 'accounts:login' %}{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}"
+            novalidate>
+        {% csrf_token %}
+
+        {# Non-field errors #}
+        {% if form.non_field_errors %}
+          <div class="mb-4 rounded-lg px-4 py-3 bg-red-900/60 border border-red-700 text-red-200 text-sm" role="alert">
+            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="space-y-5">
+
+          {# Username #}
+          <div>
+            <label for="{{ form.username.id_for_label }}" class="form-label">
+              Username
+            </label>
+            {{ form.username }}
+            {% if form.username.errors %}
+              <p class="mt-1 text-xs text-red-400">{{ form.username.errors.0 }}</p>
+            {% endif %}
+          </div>
+
+          {# Password #}
+          <div>
+            <label for="{{ form.password.id_for_label }}" class="form-label">
+              Password
+            </label>
+            {{ form.password }}
+            {% if form.password.errors %}
+              <p class="mt-1 text-xs text-red-400">{{ form.password.errors.0 }}</p>
+            {% endif %}
+          </div>
+
+        </div>
+
+        <div class="mt-6">
+          <button type="submit" class="btn-primary w-full justify-center py-2.5 text-base">
+            Sign in
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

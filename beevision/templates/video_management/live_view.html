@@ -1,0 +1,164 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}{{ camera.code }} — Live{% endblock %}
+
+{% block extra_head %}
+<script src="{% static 'js/hls.min.js' %}" defer></script>
+{% endblock %}
+
+{% block page_header %}
+  <div class="mb-4 flex items-center justify-between flex-wrap gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-white">{{ camera.name }}</h1>
+      <p class="text-xs text-gray-400 font-mono">{{ camera.code }} &mdash;
+        <span class="status-{{ camera.status }}">{{ camera.get_status_display }}</span>
+      </p>
+    </div>
+    <div class="flex gap-2">
+      <a href="{% url 'video_management:camera_wall' %}" class="btn-secondary text-xs">
+        ← Wall view
+      </a>
+      {% if profiles %}
+        <form method="get" class="flex gap-1">
+          <select name="profile" class="form-input text-xs py-1 px-2"
+                  onchange="this.form.submit()">
+            {% for p in profiles %}
+              <option value="{{ p.source }}"
+                      {% if p.source == profile_token %}selected{% endif %}>
+                {{ p.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col lg:flex-row gap-5 max-w-7xl">
+
+  {# Main player #}
+  <div class="flex-1">
+    <div class="bg-black rounded-xl overflow-hidden aspect-video relative">
+
+      {% if session and session.stream_url %}
+        <video id="main-player"
+               class="w-full h-full"
+               autoplay muted playsinline
+               data-hls-src="{{ session.stream_url }}">
+        </video>
+
+        {# Player controls overlay #}
+        <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent
+                    px-4 py-3 flex items-center justify-between">
+          <span class="text-xs text-white/80 font-mono">{{ camera.code }}</span>
+          <div class="flex gap-3 items-center">
+            <span id="stream-status"
+                  class="text-xs text-green-400 flex items-center gap-1">
+              <span class="inline-block h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse"></span>
+              Live
+            </span>
+            {# End stream button — POST via HTMX #}
+            <button hx-post="{% url 'video_management:camera_live' camera.code %}"
+                    hx-confirm="End this stream session?"
+                    hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                    class="text-xs text-red-400 hover:text-red-300">
+              Stop stream
+            </button>
+          </div>
+        </div>
+
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+          var video = document.getElementById('main-player');
+          var src = video.getAttribute('data-hls-src');
+          if (!src || typeof Hls === 'undefined') return;
+          if (Hls.isSupported()) {
+            var hls = new Hls({lowLatencyMode: true, maxBufferLength: 15});
+            hls.loadSource(src);
+            hls.attachMedia(video);
+          } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = src;
+          }
+        });
+        </script>
+
+      {% elif stream_error %}
+        <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+          <svg class="h-10 w-10 text-red-500 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <p class="text-sm text-gray-300 font-semibold">Stream unavailable</p>
+          <p class="text-xs text-gray-500 mt-1 max-w-xs">{{ stream_error }}</p>
+          <a href="{% url 'video_management:camera_live' camera.code %}"
+             class="btn-secondary text-xs mt-4">Retry</a>
+        </div>
+      {% else %}
+        <div class="absolute inset-0 flex items-center justify-center">
+          <div class="text-xs text-gray-600 animate-pulse">Connecting…</div>
+        </div>
+      {% endif %}
+
+    </div>
+  </div>
+
+  {# Sidebar: camera info + recording search #}
+  <div class="w-full lg:w-72 space-y-4">
+
+    {# Camera metadata #}
+    <div class="card">
+      <h3 class="text-sm font-semibold text-white mb-3">Camera details</h3>
+      <dl class="text-xs space-y-2">
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Manufacturer</dt>
+          <dd class="text-gray-200">{{ camera.manufacturer|default:"—" }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Model</dt>
+          <dd class="text-gray-200">{{ camera.model|default:"—" }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Protocol</dt>
+          <dd class="text-gray-200">{{ camera.get_primary_protocol_display }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Location</dt>
+          <dd class="text-gray-200">{{ camera.location|default:"—" }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Last connected</dt>
+          <dd class="text-gray-200">{{ camera.last_successful_connection|date:"d M H:i"|default:"—" }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    {# Recording search #}
+    {% if request.user|has_perm:"accounts.view_stream" %}
+    <div class="card">
+      <h3 class="text-sm font-semibold text-white mb-3">Search recordings</h3>
+      <form hx-get="{% url 'video_management:recording_search' camera.code %}"
+            hx-target="#recording-results"
+            hx-trigger="submit"
+            class="space-y-3">
+        {% csrf_token %}
+        <div>
+          <label class="form-label text-xs">From</label>
+          <input type="datetime-local" name="start" class="form-input text-xs py-1">
+        </div>
+        <div>
+          <label class="form-label text-xs">To</label>
+          <input type="datetime-local" name="end" class="form-input text-xs py-1">
+        </div>
+        <button type="submit" class="btn-secondary text-xs w-full justify-center">Search</button>
+      </form>
+      <div id="recording-results" class="mt-3"></div>
+    </div>
+    {% endif %}
+
+  </div>
+
+</div>
+{% endblock %}

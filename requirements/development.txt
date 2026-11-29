@@ -1,0 +1,28 @@
+# ============================================================
+# BeeVision — Development Requirements
+# ============================================================
+-r base.txt
+
+# --- Dev server / shell ---
+ipython==8.28.0
+django-debug-toolbar==4.4.6
+Werkzeug==3.0.4          # for runserver_plus
+
+# --- Code quality ---
+ruff==0.7.1
+mypy==1.12.1
+django-stubs==5.1.1
+djangorestframework-stubs==3.15.1
+
+# --- Security scanning ---
+pip-audit==2.7.3
+bandit==1.7.10
+
+# --- Testing ---
+pytest==8.3.3
+pytest-django==4.9.0
+pytest-cov==5.0.0
+factory-boy==3.3.1
+Faker==30.8.1
+freezegun==1.5.1
+responses==0.25.3

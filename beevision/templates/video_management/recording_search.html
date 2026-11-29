@@ -1,0 +1,36 @@
+{% extends "base/base.html" %}
+
+{% block title %}{{ camera.code }} — Recordings{% endblock %}
+
+{% block page_header %}
+  <div class="mb-4">
+    <h1 class="text-xl font-bold text-white">Recordings</h1>
+    <p class="text-xs text-gray-400 font-mono">{{ camera.code }} — {{ camera.name }}</p>
+  </div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl">
+  <div class="card">
+    <form method="get" class="flex flex-wrap gap-3 items-end">
+      <div>
+        <label class="form-label text-xs">From</label>
+        <input type="datetime-local" name="start" value="{{ start }}"
+               class="form-input text-xs py-1.5">
+      </div>
+      <div>
+        <label class="form-label text-xs">To</label>
+        <input type="datetime-local" name="end" value="{{ end }}"
+               class="form-input text-xs py-1.5">
+      </div>
+      <button type="submit" class="btn-primary text-xs">Search</button>
+    </form>
+  </div>
+
+  <div id="recording-results" class="mt-4">
+    {% if recordings is not None %}
+      {% include "video_management/_recording_results.html" %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

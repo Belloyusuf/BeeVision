@@ -1,0 +1,65 @@
+{% extends "base/base.html" %}
+
+{% block title %}Model Monitoring{% endblock %}
+
+{% block page_header %}
+  <div class="mb-4">
+    <h1 class="text-xl font-bold text-white">Analytics Model Registry</h1>
+    <p class="text-xs text-gray-400 mt-0.5">
+      All models are STUB registrations. Evaluation metrics will be populated after real hardware testing.
+    </p>
+  </div>
+{% endblock %}
+
+{% block content %}
+<div class="card p-0 overflow-hidden">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="text-left text-xs text-gray-500 border-b border-gray-800 bg-gray-900/50">
+        <th class="px-4 py-3">Model</th>
+        <th class="px-4 py-3">Version</th>
+        <th class="px-4 py-3">Task</th>
+        <th class="px-4 py-3">Status</th>
+        <th class="px-4 py-3">GPU</th>
+        <th class="px-4 py-3">Configurations</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for model in models %}
+        <tr class="border-b border-gray-800/50 hover:bg-gray-800/30">
+          <td class="px-4 py-3">
+            <div class="font-mono text-xs text-amber-400">{{ model.identifier }}</div>
+            <div class="text-xs text-gray-500 mt-0.5 max-w-xs truncate">{{ model.description|truncatechars:60 }}</div>
+          </td>
+          <td class="px-4 py-3 font-mono text-xs text-gray-300">{{ model.version }}</td>
+          <td class="px-4 py-3">
+            <span class="badge badge-blue text-xs">{{ model.task_type|title }}</span>
+          </td>
+          <td class="px-4 py-3">
+            {% if model.deployment_status == 'production' %}
+              <span class="badge badge-green">Production</span>
+            {% elif model.deployment_status == 'staging' %}
+              <span class="badge badge-yellow">Staging</span>
+            {% elif model.deployment_status == 'retired' %}
+              <span class="badge badge-red">Retired</span>
+            {% else %}
+              <span class="badge badge-gray">Registered</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 text-xs {% if model.requires_gpu %}text-amber-400{% else %}text-gray-500{% endif %}">
+            {% if model.requires_gpu %}Required{% else %}Not required{% endif %}
+          </td>
+          <td class="px-4 py-3 text-xs text-gray-400">
+            {{ model.configurations.filter.count|default:"—" }}
+            active: {{ model.configurations.filter.count|default:0 }}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500 text-sm">
+          No models registered yet.
+        </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

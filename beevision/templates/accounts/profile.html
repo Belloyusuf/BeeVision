@@ -1,0 +1,84 @@
+{% extends "base/base.html" %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block page_header %}
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-white">My Profile</h1>
+    <p class="text-sm text-gray-400 mt-1">Account information and security settings.</p>
+  </div>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl">
+
+  {# Identity #}
+  <div class="card">
+    <h2 class="text-lg font-semibold text-white mb-4">Identity</h2>
+    <dl class="space-y-3 text-sm">
+      <div class="flex justify-between">
+        <dt class="text-gray-400">Username</dt>
+        <dd class="text-gray-100 font-mono">{{ user.username }}</dd>
+      </div>
+      <div class="flex justify-between">
+        <dt class="text-gray-400">Full name</dt>
+        <dd class="text-gray-100">{{ user.get_full_name|default:"—" }}</dd>
+      </div>
+      <div class="flex justify-between">
+        <dt class="text-gray-400">Email</dt>
+        <dd class="text-gray-100">{{ user.email|default:"—" }}</dd>
+      </div>
+      <div class="flex justify-between">
+        <dt class="text-gray-400">Account type</dt>
+        <dd>
+          {% if user.is_service_account %}
+            <span class="badge badge-yellow">Service account</span>
+          {% elif user.is_superuser %}
+            <span class="badge badge-red">Superuser</span>
+          {% elif user.is_staff %}
+            <span class="badge badge-blue">Staff</span>
+          {% else %}
+            <span class="badge badge-gray">Operator</span>
+          {% endif %}
+        </dd>
+      </div>
+    </dl>
+  </div>
+
+  {# Security #}
+  <div class="card">
+    <h2 class="text-lg font-semibold text-white mb-4">Security</h2>
+    <dl class="space-y-3 text-sm">
+      <div class="flex justify-between">
+        <dt class="text-gray-400">MFA</dt>
+        <dd>
+          {% if user.mfa_enabled %}
+            <span class="badge badge-green">Enabled</span>
+          {% else %}
+            <span class="badge badge-red">Disabled</span>
+          {% endif %}
+        </dd>
+      </div>
+      <div class="flex justify-between">
+        <dt class="text-gray-400">Password changed</dt>
+        <dd class="text-gray-100">{{ user.password_changed_at|date:"d M Y"|default:"Never" }}</dd>
+      </div>
+      <div class="flex justify-between">
+        <dt class="text-gray-400">Last login IP</dt>
+        <dd class="text-gray-100 font-mono">{{ user.last_login_ip|default:"—" }}</dd>
+      </div>
+    </dl>
+    <div class="mt-5 flex flex-col gap-2">
+      <a href="{% url 'accounts:password_change' %}" class="btn-secondary text-sm">
+        Change password
+      </a>
+      {% if not user.mfa_enabled %}
+        <a href="{% url 'accounts:mfa_setup' %}" class="btn-secondary text-sm">
+          Enable MFA
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

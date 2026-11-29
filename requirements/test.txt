@@ -1,0 +1,13 @@
+# ============================================================
+# BeeVision — Test Requirements
+# Used in CI and local test runs.
+# ============================================================
+-r base.txt
+
+pytest==8.3.3
+pytest-django==4.9.0
+pytest-cov==5.0.0
+factory-boy==3.3.1
+Faker==30.8.1
+freezegun==1.5.1
+responses==0.25.3

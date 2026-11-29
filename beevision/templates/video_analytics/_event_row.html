@@ -1,0 +1,60 @@
+{# Single event row — used in the pending events table and returned by quick-review HTMX #}
+<tr id="event-{{ event.pk }}"
+    class="border-b border-gray-800/50 hover:bg-gray-800/30
+           {% if event.review_status != 'pending' %}opacity-50{% endif %}">
+
+  <td class="px-4 py-2 font-mono text-xs text-amber-400">{{ event.camera.code }}</td>
+
+  <td class="px-4 py-2">
+    <span class="badge badge-blue text-xs">{{ event.task_type|title }}</span>
+  </td>
+
+  <td class="px-4 py-2 text-xs">
+    <span class="{% if event.confidence >= 0.9 %}text-green-400{% elif event.confidence >= 0.7 %}text-yellow-400{% else %}text-red-400{% endif %} font-mono">
+      {{ event.confidence|floatformat:2 }}
+    </span>
+  </td>
+
+  <td class="px-4 py-2 text-xs text-gray-400 font-mono">
+    {{ event.occurred_at|date:"d M H:i:s" }}
+  </td>
+
+  <td class="px-4 py-2 text-xs text-gray-500">
+    {{ event.model_identifier }} <span class="text-gray-700">v{{ event.model_version }}</span>
+  </td>
+
+  <td class="px-4 py-2 text-right">
+    {% if event.review_status == 'pending' %}
+      <div class="flex gap-1 justify-end items-center">
+        {# Quick confirm #}
+        <button hx-post="{% url 'video_analytics:quick_review' event.pk %}"
+                hx-vals='{"action": "confirm"}'
+                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                hx-target="#event-{{ event.pk }}"
+                hx-swap="outerHTML"
+                class="text-xs px-2 py-0.5 rounded bg-green-900/50 text-green-300 hover:bg-green-900">
+          Confirm
+        </button>
+        {# Quick dismiss #}
+        <button hx-post="{% url 'video_analytics:quick_review' event.pk %}"
+                hx-vals='{"action": "dismiss"}'
+                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                hx-target="#event-{{ event.pk }}"
+                hx-swap="outerHTML"
+                class="text-xs px-2 py-0.5 rounded bg-gray-800 text-gray-400 hover:bg-gray-700">
+          Dismiss
+        </button>
+        {# Full review link #}
+        <a href="{% url 'video_analytics:event_detail' event.pk %}"
+           class="text-xs text-gray-500 hover:text-amber-400 ml-1">
+          Detail →
+        </a>
+      </div>
+    {% else %}
+      <span class="badge {% if event.review_status == 'confirmed' %}badge-green{% elif event.review_status == 'escalated' %}badge-red{% else %}badge-gray{% endif %} text-xs">
+        {{ event.get_review_status_display }}
+      </span>
+    {% endif %}
+  </td>
+
+</tr>

@@ -1,0 +1,83 @@
+# =============================================================================
+# BeeVision — .gitignore
+# =============================================================================
+
+# --- Secrets (NEVER commit these) ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+pip-wheel-metadata/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+ENV/
+
+# --- Django ---
+staticfiles/
+media/
+*.log
+
+# --- Database (local SQLite for tests only) ---
+*.sqlite3
+*.db
+
+# --- Testing ---
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+nosetests.xml
+
+# --- Type checking ---
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# --- Linting ---
+.ruff_cache/
+
+# --- IDE ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*.suo
+.project
+.pydevproject
+
+# --- OS ---
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+desktop.ini
+
+# --- Docker ---
+docker-compose.override.yml
+
+# --- Node / Tailwind ---
+node_modules/
+package-lock.json
+# Keep tailwind.config.js — it is project config, not a build artifact
+
+# --- Compiled Tailwind output is committed for dev convenience ---
+# Remove this line if you prefer to build in CI and not commit the CSS
+# beevision/static/css/main.css
+
+# --- MinIO / S3 local data ---
+minio_data/

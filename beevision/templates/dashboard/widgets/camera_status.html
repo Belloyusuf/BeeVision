@@ -1,0 +1,34 @@
+{# Camera status widget — returned by HTMX, polled every 30s #}
+<div class="card">
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-base font-semibold text-white">Camera Status</h2>
+    <span class="text-2xl font-bold text-white">{{ total }}</span>
+  </div>
+
+  <div class="grid grid-cols-4 gap-3 text-center">
+    <div>
+      <div class="text-xl font-bold text-green-400">{{ counts.connected|default:0 }}</div>
+      <div class="text-xs text-gray-500 mt-0.5">Connected</div>
+    </div>
+    <div>
+      <div class="text-xl font-bold text-blue-400">{{ counts.authorized|default:0 }}</div>
+      <div class="text-xs text-gray-500 mt-0.5">Authorized</div>
+    </div>
+    <div>
+      <div class="text-xl font-bold text-red-400">{{ counts.offline|default:0 }}</div>
+      <div class="text-xs text-gray-500 mt-0.5">Offline</div>
+    </div>
+    <div>
+      <div class="text-xl font-bold text-yellow-400">
+        {{ counts.authorization_pending|default:0 }}
+      </div>
+      <div class="text-xs text-gray-500 mt-0.5">Pending</div>
+    </div>
+  </div>
+
+  <div class="mt-4 pt-3 border-t border-gray-800 flex justify-between text-xs text-gray-500">
+    <span>Registered: {{ counts.registered|default:0 }}</span>
+    <span>Unsupported: {{ counts.unsupported|default:0 }}</span>
+    <span>Disabled: {{ counts.disabled|default:0 }}</span>
+  </div>
+</div>

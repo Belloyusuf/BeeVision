@@ -1,0 +1,121 @@
+# =============================================================================
+# BeeVision — pyproject.toml
+# Tool configuration for ruff (linting/formatting) and mypy (type checking).
+# =============================================================================
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["beevision"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "UP",   # pyupgrade
+    "DJ",   # flake8-django
+    "S",    # flake8-bandit (security)
+    "T20",  # flake8-print (no print statements in production code)
+    "RUF",  # ruff-specific rules
+]
+ignore = [
+    "S101",   # assert allowed in tests
+    "S105",   # hardcoded passwords — false positives on variable names
+    "S106",   # hardcoded passwords — false positives
+    "DJ001",  # avoid nullable CharField — we sometimes need them
+    "RUF012", # mutable class attributes — Django models use these legitimately
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Test files: allow assert, hardcoded values, unused imports from fixtures
+"tests/**/*.py"  = ["S101", "S105", "S106", "T20", "F401"]
+"**/tests/**/*.py" = ["S101", "S105", "S106", "T20", "F401"]
+"**/migrations/**" = ["E501", "RUF"]   # auto-generated; ignore line length
+"beevision/config/settings/*.py" = ["F405", "F403"]  # star imports in settings
+
+[tool.ruff.lint.isort]
+known-first-party = ["beevision"]
+known-third-party = ["django", "rest_framework", "celery"]
+force-sort-within-sections = true
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
+
+
+# =============================================================================
+# mypy — lenient config for Stage 2; tightened incrementally per module
+# =============================================================================
+[tool.mypy]
+python_version = "3.11"
+plugins = ["mypy_django_plugin.main"]
+
+# Lenient global defaults — strict per-module overrides added as code matures
+warn_return_any = false
+warn_unused_configs = true
+ignore_missing_imports = true
+no_implicit_reexport = false
+show_error_codes = true
+
+# Disallow untyped defs only in our own code, not third-party
+[[tool.mypy.overrides]]
+module = "beevision.*"
+disallow_untyped_defs = false   # will be tightened to true per module in Stage 3+
+warn_return_any = false
+
+# Third-party stubs that are incomplete — suppress errors
+[[tool.mypy.overrides]]
+module = [
+    "decouple.*",
+    "factory.*",
+    "faker.*",
+    "django_celery_beat.*",
+    "django_celery_results.*",
+    "django_otp.*",
+    "channels.*",
+    "channels_redis.*",
+    "django_prometheus.*",
+    "django_filters.*",
+    "corsheaders.*",
+    "storages.*",
+    "boto3.*",
+    "botocore.*",
+    "cryptography.*",
+    "pythonjsonlogger.*",
+]
+ignore_missing_imports = true
+
+
+[tool.django-stubs]
+django_settings_module = "beevision.config.settings.test"
+
+
+# =============================================================================
+# coverage.py
+# =============================================================================
+[tool.coverage.run]
+source = ["beevision"]
+omit = [
+    "*/migrations/*",
+    "*/tests/*",
+    "beevision/config/settings/*",
+    "manage.py",
+]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+fail_under = 0    # raised to 80 when meaningful code exists
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@abstractmethod",
+]
