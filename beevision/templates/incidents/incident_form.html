@@ -1,0 +1,51 @@
+{% extends "base/base.html" %}
+{% block title %}New Incident{% endblock %}
+{% block page_header %}<h1 class="text-xl font-bold text-white mb-4">Create Incident</h1>{% endblock %}
+{% block content %}
+<div class="max-w-2xl">
+  <div class="card">
+    <form method="post">
+      {% csrf_token %}
+      <div class="space-y-4">
+        <div>
+          <label class="form-label">Title *</label>
+          <input name="title" type="text" class="form-input" required placeholder="Brief incident title">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="form-label">Category *</label>
+            <select name="category" class="form-input">
+              {% for v, l in categories %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Severity *</label>
+            <select name="severity" class="form-input">
+              {% for v, l in severities %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="form-label">Organization *</label>
+          <select name="organization" class="form-input">
+            {% for org in organizations %}<option value="{{ org.pk }}">{{ org.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="form-label">When did it occur? *</label>
+          <input name="occurred_at" type="datetime-local" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Description *</label>
+          <textarea name="description" rows="4" class="form-input" required
+                    placeholder="Describe what happened…"></textarea>
+        </div>
+      </div>
+      <div class="mt-6 flex gap-3">
+        <button type="submit" class="btn-primary">Create Incident</button>
+        <a href="{% url 'incidents:list' %}" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

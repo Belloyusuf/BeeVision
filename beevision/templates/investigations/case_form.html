@@ -1,0 +1,24 @@
+{% extends "base/base.html" %}
+{% block title %}New Case{% endblock %}
+{% block page_header %}<h1 class="text-xl font-bold text-white mb-4">Create Investigation Case</h1>{% endblock %}
+{% block content %}
+<div class="max-w-2xl"><div class="card">
+  <form method="post">
+    {% csrf_token %}
+    <div class="space-y-4">
+      <div><label class="form-label">Title *</label>
+        <input name="title" type="text" class="form-input" required placeholder="Case title"></div>
+      <div><label class="form-label">Organization *</label>
+        <select name="organization" class="form-input">
+          {% for org in organizations %}<option value="{{ org.pk }}">{{ org.name }}</option>{% endfor %}
+        </select></div>
+      <div><label class="form-label">Summary</label>
+        <textarea name="summary" rows="3" class="form-input" placeholder="Brief case summary…"></textarea></div>
+    </div>
+    <div class="mt-6 flex gap-3">
+      <button type="submit" class="btn-primary">Create Case</button>
+      <a href="{% url 'investigations:list' %}" class="btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div></div>
+{% endblock %}

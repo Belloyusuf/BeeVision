@@ -101,14 +101,10 @@ def prune_health_checks(days: int = 90) -> int:
 
 
 def _queue_camera_offline_notification(camera) -> None:
-    """
-    Queue a notification for a camera that went offline.
-
-    The notifications app is built in Stage 6 — for now this writes
-    to the audit log and logs a warning. When the notifications
-    module exists, this dispatches a NotificationRule evaluation.
-    """
+    """Queue a camera offline notification via the notification rule engine."""
     from beevision.apps.audit_logs.services import audit_log
+    from beevision.apps.notifications.tasks import dispatch_event_task
+    from beevision.apps.notifications.models import EventType
 
     audit_log(
         action="camera_offline",
@@ -121,7 +117,13 @@ def _queue_camera_offline_notification(camera) -> None:
             "timestamp": timezone.now().isoformat(),
         },
     )
-    logger.warning(
-        "Camera went OFFLINE — notification queued (audit event written)",
-        extra={"camera_code": camera.code},
+    dispatch_event_task.delay(
+        EventType.CAMERA_OFFLINE,
+        {
+            "camera_code": camera.code,
+            "location": str(camera.location) if camera.location else "",
+            "timestamp": timezone.now().isoformat(),
+        },
+        str(camera.organization_id),
     )
+    logger.warning("Camera OFFLINE notification dispatched", extra={"camera_code": camera.code})

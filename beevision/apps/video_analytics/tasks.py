@@ -36,12 +36,26 @@ def evaluate_notification_rules_for_event(event_id: str) -> dict:
         },
     )
 
-    # Stage 6 will inject rule evaluation here. For now: log and return.
+    from beevision.apps.notifications.services import dispatch_event
+    from beevision.apps.notifications.models import EventType
+
+    count = dispatch_event(
+        event_type=EventType.AI_EVENT,
+        event_data={
+            "event_id":    event_id,
+            "camera_code": event.camera.code,
+            "task_type":   event.task_type,
+            "confidence":  str(event.confidence),
+            "timestamp":   event.occurred_at.isoformat() if event.occurred_at else "",
+        },
+        organization_id=str(event.camera.organization_id),
+    )
+
     return {
         "status": "evaluated",
         "event_id": event_id,
-        "rules_matched": 0,
-        "notifications_queued": 0,
+        "rules_matched": count,
+        "notifications_queued": count,
     }
 
 

@@ -1,0 +1,64 @@
+{% extends "base/base.html" %}
+{% block title %}Incidents{% endblock %}
+{% block page_header %}
+  <div class="mb-4 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-bold text-white">Incidents</h1>
+      <p class="text-xs text-gray-400">{{ total }} incident{{ total|pluralize }} in your scope</p>
+    </div>
+    {% if request.user|has_perm:"accounts.add_incident" %}
+      <a href="{% url 'incidents:create' %}" class="btn-primary text-sm">+ New Incident</a>
+    {% endif %}
+  </div>
+{% endblock %}
+{% block content %}
+<div class="flex gap-2 mb-4 flex-wrap">
+  {% for s, label in statuses %}
+    <a href="?status={{ s }}{% if severity_filter %}&severity={{ severity_filter }}{% endif %}"
+       class="badge {% if status_filter == s %}bg-amber-500/20 border border-amber-500 text-amber-300{% else %}badge-gray{% endif %} cursor-pointer">
+      {{ label }}
+    </a>
+  {% endfor %}
+  {% if status_filter %}<a href="?" class="badge badge-gray cursor-pointer">✕ Clear</a>{% endif %}
+</div>
+<div class="card p-0 overflow-hidden">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="text-left text-xs text-gray-500 border-b border-gray-800 bg-gray-900/50">
+        <th class="px-4 py-3">Reference</th>
+        <th class="px-4 py-3">Title</th>
+        <th class="px-4 py-3">Severity</th>
+        <th class="px-4 py-3">Status</th>
+        <th class="px-4 py-3">Assigned</th>
+        <th class="px-4 py-3">Created</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for inc in incidents %}
+        <tr class="border-b border-gray-800/50 hover:bg-gray-800/30 cursor-pointer"
+            onclick="window.location='{% url 'incidents:detail' inc.pk %}'">
+          <td class="px-4 py-2 font-mono text-xs text-amber-400">{{ inc.reference }}</td>
+          <td class="px-4 py-2 text-gray-200 max-w-xs truncate">{{ inc.title }}</td>
+          <td class="px-4 py-2">
+            {% if inc.severity == 'critical' %}<span class="badge badge-red">Critical</span>
+            {% elif inc.severity == 'high' %}<span class="badge badge-yellow">High</span>
+            {% elif inc.severity == 'medium' %}<span class="badge badge-blue">Medium</span>
+            {% else %}<span class="badge badge-gray">Low</span>{% endif %}
+          </td>
+          <td class="px-4 py-2">
+            {% if inc.status == 'open' %}<span class="badge badge-blue">Open</span>
+            {% elif inc.status == 'in_progress' %}<span class="badge badge-yellow">In Progress</span>
+            {% elif inc.status == 'escalated' %}<span class="badge badge-red">Escalated</span>
+            {% elif inc.status == 'resolved' %}<span class="badge badge-green">Resolved</span>
+            {% else %}<span class="badge badge-gray">{{ inc.get_status_display }}</span>{% endif %}
+          </td>
+          <td class="px-4 py-2 text-xs text-gray-400">{{ inc.assigned_to.username|default:"—" }}</td>
+          <td class="px-4 py-2 text-xs text-gray-500 font-mono">{{ inc.created_at|date:"d M H:i" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="px-4 py-8 text-center text-sm text-gray-500">No incidents found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

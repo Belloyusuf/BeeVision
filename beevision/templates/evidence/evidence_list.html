@@ -1,0 +1,39 @@
+{% extends "base/base.html" %}
+{% block title %}Evidence{% endblock %}
+{% block page_header %}
+  <div class="mb-4 flex items-center justify-between">
+    <div><h1 class="text-xl font-bold text-white">Evidence</h1>
+      <p class="text-xs text-gray-400">{{ total }} item{{ total|pluralize }}</p></div>
+    {% if request.user|has_perm:"accounts.upload_evidence" %}
+      <a href="{% url 'evidence:upload' %}" class="btn-primary text-sm">+ Upload Evidence</a>
+    {% endif %}
+  </div>
+{% endblock %}
+{% block content %}
+<div class="card p-0 overflow-hidden">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="text-left text-xs text-gray-500 border-b border-gray-800 bg-gray-900/50">
+        <th class="px-4 py-3">Code</th><th class="px-4 py-3">Type</th>
+        <th class="px-4 py-3">Description</th><th class="px-4 py-3">Uploaded by</th>
+        <th class="px-4 py-3">Date</th><th class="px-4 py-3">Size</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+        <tr class="border-b border-gray-800/50 hover:bg-gray-800/30 cursor-pointer"
+            onclick="window.location='{% url 'evidence:detail' item.pk %}'">
+          <td class="px-4 py-2 font-mono text-xs text-amber-400">{{ item.evidence_code }}</td>
+          <td class="px-4 py-2"><span class="badge badge-blue text-xs">{{ item.media_type|title|cut:"_" }}</span></td>
+          <td class="px-4 py-2 text-gray-300 max-w-xs truncate">{{ item.description }}</td>
+          <td class="px-4 py-2 text-xs text-gray-400">{{ item.uploaded_by.username }}</td>
+          <td class="px-4 py-2 text-xs font-mono text-gray-500">{{ item.uploaded_at|date:"d M H:i" }}</td>
+          <td class="px-4 py-2 text-xs text-gray-500">{{ item.file_size_bytes|filesizeformat }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="px-4 py-8 text-center text-sm text-gray-500">No evidence items.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

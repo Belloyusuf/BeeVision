@@ -20,28 +20,23 @@
   {# Primary nav — authenticated users only #}
   {% if request.user.is_authenticated %}
     <div class="hidden md:flex items-center gap-1 text-sm font-medium">
-      <a href="{% url 'dashboard:home' %}" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-        Dashboard
-      </a>
-      <a href="{% url 'video_management:camera_wall' %}" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-        Live View
-      </a>
-      <a href="/" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-        Cameras
-      </a>
-      <a href="/" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-        Incidents
-      </a>
+      <a href="{% url 'dashboard:home' %}" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">Dashboard</a>
+      <a href="{% url 'video_management:camera_wall' %}" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">Live View</a>
+      <a href="{% url 'video_analytics:pending_events' %}" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">Analytics</a>
+      <a href="{% url 'incidents:list' %}" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">Incidents</a>
+      <a href="{% url 'investigations:list' %}" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">Cases</a>
+      <a href="{% url 'evidence:list' %}" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">Evidence</a>
+      <a href="{% url 'maps:map' %}" class="px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">Map</a>
     </div>
   {% endif %}
 
   {# Right-side controls #}
   <div class="flex items-center gap-3">
     {% if request.user.is_authenticated %}
-      {# Notification bell placeholder #}
-      <button type="button"
-              class="relative p-2 rounded-md text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
-              aria-label="Notifications">
+      {# Notification bell with unread count — polled every 30s #}
+      <a href="{% url 'notifications:inbox' %}"
+         class="relative p-2 rounded-md text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+         aria-label="Notifications">
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round"
                 d="M14.857 17.082a23.848 23.848 0 005.454-1.31
@@ -49,7 +44,13 @@
                    c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0
                    m5.714 0a3 3 0 11-5.714 0" />
         </svg>
-      </button>
+        <span id="notif-badge"
+              hx-get="{% url 'notifications:unread_count' %}"
+              hx-trigger="load, every 30s"
+              hx-swap="innerHTML"
+              class="absolute -top-0.5 -right-0.5 text-xs bg-red-500 text-white rounded-full w-4 h-4 items-center justify-center hidden">
+        </span>
+      </a>
 
       {# User menu placeholder #}
       <div class="flex items-center gap-2 text-sm text-gray-300">

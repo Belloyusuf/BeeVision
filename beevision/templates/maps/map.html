@@ -1,0 +1,148 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Map{% endblock %}
+
+{% block extra_head %}
+{# Leaflet.js — vendored into static/js/ #}
+<link rel="stylesheet" href="{% static 'js/leaflet/leaflet.css' %}" />
+<script src="{% static 'js/leaflet/leaflet.js' %}" defer></script>
+{% endblock %}
+
+{% block page_header %}
+  <div class="mb-4 flex items-center justify-between">
+    <h1 class="text-xl font-bold text-white">Operations Map</h1>
+    <div class="flex gap-2 text-xs">
+      <label class="flex items-center gap-1 text-gray-400 cursor-pointer">
+        <input type="checkbox" id="toggle-cameras" checked class="accent-amber-500"> Cameras
+      </label>
+      <label class="flex items-center gap-1 text-gray-400 cursor-pointer">
+        <input type="checkbox" id="toggle-gateways" checked class="accent-amber-500"> Gateways
+      </label>
+      <label class="flex items-center gap-1 text-gray-400 cursor-pointer">
+        <input type="checkbox" id="toggle-incidents" checked class="accent-amber-500"> Incidents
+      </label>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+<div id="map" class="rounded-xl overflow-hidden border border-gray-800"
+     style="height: calc(100vh - 11rem);">
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // Default centre: Nigeria (9.08°N, 8.67°E)
+  var map = L.map('map', {
+    center: [9.0820, 8.6753],
+    zoom: 6,
+    zoomControl: true,
+  });
+
+  // OpenStreetMap tiles (self-hosted preferred; this uses OSM as fallback)
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 19,
+  }).addTo(map);
+
+  var cameraLayer   = L.layerGroup().addTo(map);
+  var gatewayLayer  = L.layerGroup().addTo(map);
+  var incidentLayer = L.layerGroup().addTo(map);
+
+  // Status colour map
+  var statusColour = {
+    'connected': '#4ade80',    // green
+    'authorized': '#60a5fa',   // blue
+    'offline': '#f87171',      // red
+    'authorization_pending': '#fbbf24', // amber
+    'registered': '#9ca3af',   // gray
+    'disabled': '#4b5563',
+  };
+
+  function loadCameras() {
+    fetch('{% url "maps:api_cameras" %}', {credentials: 'same-origin'})
+      .then(r => r.json())
+      .then(data => {
+        cameraLayer.clearLayers();
+        (data.features || []).forEach(function (cam) {
+          var colour = statusColour[cam.status] || '#9ca3af';
+          var marker = L.circleMarker([cam.lat, cam.lng], {
+            radius: 7, fillColor: colour, color: '#1f2937',
+            weight: 1.5, opacity: 1, fillOpacity: 0.9,
+          });
+          marker.bindPopup(
+            '<div class="text-xs">' +
+            '<strong class="text-amber-400">' + cam.code + '</strong><br>' +
+            cam.name + '<br>' +
+            '<span style="color:' + colour + '">' + cam.status + '</span>' +
+            '</div>'
+          );
+          cameraLayer.addLayer(marker);
+        });
+      })
+      .catch(console.error);
+  }
+
+  function loadGateways() {
+    fetch('{% url "maps:api_gateways" %}', {credentials: 'same-origin'})
+      .then(r => r.json())
+      .then(data => {
+        gatewayLayer.clearLayers();
+        (data.features || []).forEach(function (gw) {
+          var marker = L.marker([gw.lat, gw.lng], {
+            icon: L.divIcon({
+              html: '<div style="background:#f59e0b;border-radius:4px;width:12px;height:12px;border:2px solid #111;"></div>',
+              className: '', iconSize: [12, 12],
+            })
+          });
+          marker.bindPopup('<div class="text-xs"><strong>' + gw.code + '</strong><br>' + gw.status + '</div>');
+          gatewayLayer.addLayer(marker);
+        });
+      })
+      .catch(console.error);
+  }
+
+  function loadIncidents() {
+    fetch('{% url "maps:api_incidents" %}?days=30', {credentials: 'same-origin'})
+      .then(r => r.json())
+      .then(data => {
+        incidentLayer.clearLayers();
+        (data.features || []).forEach(function (inc) {
+          var sevColour = {critical:'#ef4444', high:'#f97316', medium:'#eab308', low:'#6b7280'};
+          var colour = sevColour[inc.severity] || '#6b7280';
+          var marker = L.circleMarker([inc.lat, inc.lng], {
+            radius: 10, fillColor: colour, color: '#fff',
+            weight: 1, opacity: 0.8, fillOpacity: 0.6,
+          });
+          marker.bindPopup(
+            '<div class="text-xs"><strong>' + inc.reference + '</strong><br>' +
+            inc.title + '<br><em>' + inc.severity + ' — ' + inc.status + '</em></div>'
+          );
+          incidentLayer.addLayer(marker);
+        });
+      })
+      .catch(console.error);
+  }
+
+  loadCameras();
+  loadGateways();
+  loadIncidents();
+
+  // Layer toggles
+  document.getElementById('toggle-cameras').addEventListener('change', function (e) {
+    if (e.target.checked) map.addLayer(cameraLayer); else map.removeLayer(cameraLayer);
+  });
+  document.getElementById('toggle-gateways').addEventListener('change', function (e) {
+    if (e.target.checked) map.addLayer(gatewayLayer); else map.removeLayer(gatewayLayer);
+  });
+  document.getElementById('toggle-incidents').addEventListener('change', function (e) {
+    if (e.target.checked) map.addLayer(incidentLayer); else map.removeLayer(incidentLayer);
+  });
+
+  // Refresh every 60 seconds
+  setInterval(loadCameras, 60000);
+  setInterval(loadGateways, 60000);
+});
+</script>
+{% endblock %}

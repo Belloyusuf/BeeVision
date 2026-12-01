@@ -23,6 +23,11 @@ urlpatterns = [
     path("gateways/", include("beevision.apps.gateways.urls")),
     path("",          include("beevision.apps.video_management.urls")),
     path("",          include("beevision.apps.video_analytics.urls")),
+    path("",          include("beevision.apps.incidents.urls")),
+    path("",          include("beevision.apps.investigations.urls")),
+    path("",          include("beevision.apps.evidence.urls")),
+    path("",          include("beevision.apps.maps.urls")),
+    path("",          include("beevision.apps.notifications.urls")),
     # path("cameras/", include("beevision.apps.cameras.urls")),
     # path("api/", include("beevision.config.api_urls")),
 ]

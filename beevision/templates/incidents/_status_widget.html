@@ -1,0 +1,13 @@
+{# Dashboard widget — incident status counts #}
+<div class="card">
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-base font-semibold text-white">Incidents</h2>
+    <a href="{% url 'incidents:list' %}" class="text-xs text-amber-400">View all →</a>
+  </div>
+  <div class="grid grid-cols-2 gap-3 text-center">
+    <div><div class="text-2xl font-bold text-blue-400">{{ counts.open|default:0 }}</div><div class="text-xs text-gray-500 mt-0.5">Open</div></div>
+    <div><div class="text-2xl font-bold text-yellow-400">{{ counts.in_progress|default:0 }}</div><div class="text-xs text-gray-500 mt-0.5">In Progress</div></div>
+    <div><div class="text-2xl font-bold text-red-400">{{ counts.escalated|default:0 }}</div><div class="text-xs text-gray-500 mt-0.5">Escalated</div></div>
+    <div><div class="text-2xl font-bold text-green-400">{{ counts.resolved|default:0 }}</div><div class="text-xs text-gray-500 mt-0.5">Resolved</div></div>
+  </div>
+</div>

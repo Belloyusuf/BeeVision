@@ -62,14 +62,14 @@
   </div>
   {% endif %}
 
-  {# Recent incidents widget #}
+  {# Recent incidents widget — now wired to real incidents app #}
   {% if show_incident_widget %}
   <div class="col-span-1 md:col-span-2 xl:col-span-4"
-       hx-get="{% url 'dashboard:widget_recent_incidents' %}"
+       hx-get="{% url 'incidents:widget_status' %}"
        hx-trigger="load, every 60s"
        hx-target="this"
        hx-swap="innerHTML">
-    {% include "dashboard/widgets/_skeleton.html" with title="Recent Incidents" %}
+    {% include "dashboard/widgets/_skeleton.html" with title="Incidents" %}
   </div>
   {% endif %}
 
