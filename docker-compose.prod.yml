@@ -1,0 +1,263 @@
+# =============================================================================
+# BeeVision — Production Docker Compose
+#
+# Usage:
+#   cp .env.example .env          # fill all required values
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# Key differences from development compose:
+#   - Uses Dockerfile.prod (no source mounts)
+#   - DJANGO_SETTINGS_MODULE=production
+#   - No exposed ports except Nginx 443/80
+#   - PostgreSQL/Redis/MinIO NOT exposed externally
+#   - Resource limits on every service
+#   - Restart policies set to unless-stopped
+#   - Nginx terminates TLS (certificate paths via env)
+#   - Celery Autoscale enabled
+# =============================================================================
+
+x-django-prod: &django-prod
+  build:
+    context: .
+    dockerfile: docker/Dockerfile.prod
+    target: runtime
+  env_file: .env
+  environment:
+    DJANGO_SETTINGS_MODULE: beevision.config.settings.production
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+  read_only: false          # static/ and logs need writes
+  security_opt:
+    - no-new-privileges:true
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 15 + PostGIS
+  # ---------------------------------------------------------------------------
+  db:
+    image: postgis/postgis:15-3.3
+    environment:
+      POSTGRES_DB:       ${DB_NAME}
+      POSTGRES_USER:     ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - postgres_wal:/var/lib/postgresql/wal_archive
+      - ./docker/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./docker/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    command: >
+      postgres
+        -c config_file=/etc/postgresql/postgresql.conf
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:   { memory: 2g }
+        reservations: { memory: 512m }
+
+  # ---------------------------------------------------------------------------
+  # Redis 7
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    command: >
+      redis-server
+        --save 60 1
+        --requirepass ${REDIS_PASSWORD:?required}
+        --loglevel warning
+        --maxmemory 512mb
+        --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: { memory: 768m }
+
+  # ---------------------------------------------------------------------------
+  # Django — web (Gunicorn)
+  # ---------------------------------------------------------------------------
+  web:
+    <<: *django-prod
+    command: >
+      sh -c "python manage.py migrate --no-input &&
+             gunicorn beevision.config.wsgi:application
+               --bind 0.0.0.0:8000
+               --workers ${GUNICORN_WORKERS:-4}
+               --worker-class sync
+               --timeout 60
+               --graceful-timeout 10
+               --max-requests 1000
+               --max-requests-jitter 100
+               --access-logfile -
+               --error-logfile -
+               --log-level info"
+    volumes:
+      - static_volume:/app/staticfiles
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/health/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:   { memory: 1g }
+        reservations: { memory: 256m }
+
+  # ---------------------------------------------------------------------------
+  # Daphne — ASGI (WebSocket for Django Channels)
+  # ---------------------------------------------------------------------------
+  daphne:
+    <<: *django-prod
+    command: >
+      daphne beevision.config.asgi:application
+        --bind 0.0.0.0
+        --port 8001
+        --access-log -
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  # ---------------------------------------------------------------------------
+  # Celery worker
+  # ---------------------------------------------------------------------------
+  celery_worker:
+    <<: *django-prod
+    command: >
+      celery -A beevision.config.celery worker
+        --loglevel=info
+        --concurrency=${CELERY_CONCURRENCY:-4}
+        --queues=default,high_priority,low_priority
+        --max-tasks-per-child=500
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A beevision.config.celery inspect ping --timeout=5 || exit 1"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:   { memory: 1g }
+        reservations: { memory: 256m }
+
+  # ---------------------------------------------------------------------------
+  # Celery beat
+  # ---------------------------------------------------------------------------
+  celery_beat:
+    <<: *django-prod
+    command: >
+      celery -A beevision.config.celery beat
+        --loglevel=info
+        --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    restart: on-failure
+
+  # ---------------------------------------------------------------------------
+  # Nginx — TLS termination, static files, reverse proxy
+  # ---------------------------------------------------------------------------
+  nginx:
+    image: nginx:1.25-alpine
+    volumes:
+      - ./docker/nginx/nginx.prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${TLS_CERT_PATH:?required}:/etc/ssl/beevision/cert.pem:ro
+      - ${TLS_KEY_PATH:?required}:/etc/ssl/beevision/key.pem:ro
+      - static_volume:/app/staticfiles:ro
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: { memory: 256m }
+
+  # ---------------------------------------------------------------------------
+  # MinIO — S3-compatible object storage
+  # ---------------------------------------------------------------------------
+  minio:
+    image: minio/minio:RELEASE.2024-01-01T00-00-00Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER:     ${MINIO_ACCESS_KEY:?required}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?required}
+      MINIO_VOLUMES:       "/data"
+    volumes:
+      - minio_data:/data
+    # MinIO console NOT exposed externally in production
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:   { memory: 1g }
+        reservations: { memory: 256m }
+
+  # ---------------------------------------------------------------------------
+  # Prometheus — metrics collection
+  # ---------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.49.1
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=90d'
+      - '--web.enable-lifecycle'
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: { memory: 1g }
+
+  # ---------------------------------------------------------------------------
+  # Grafana — dashboards
+  # ---------------------------------------------------------------------------
+  grafana:
+    image: grafana/grafana:10.2.3
+    environment:
+      GF_SECURITY_ADMIN_USER:     ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?required}
+      GF_SERVER_ROOT_URL:         https://${BEEVISION_DOMAIN}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_USERS_ALLOW_SIGN_UP:    "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+volumes:
+  postgres_data:
+  postgres_wal:
+  redis_data:
+  minio_data:
+  static_volume:
+  prometheus_data:
+  grafana_data:

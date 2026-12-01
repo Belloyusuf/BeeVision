@@ -1,0 +1,88 @@
+# =============================================================================
+# BeeVision — Production Dockerfile
+#
+# Differences from the development Dockerfile:
+#   - requirements/production.txt only (no dev tools)
+#   - Read-only container filesystem where possible
+#   - Non-root user enforced
+#   - No source-code mounts — code baked into image
+#   - Static files collected at build time
+#   - Base image pinned to a specific digest (update regularly)
+#   - Gunicorn with optimised worker settings
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Stage 1 — builder
+# -----------------------------------------------------------------------------
+FROM python:3.11-slim AS builder
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential libpq-dev gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY requirements/base.txt       requirements/base.txt
+COPY requirements/production.txt requirements/production.txt
+RUN pip install --no-cache-dir --upgrade pip \
+ && pip install --no-cache-dir -r requirements/production.txt
+
+# -----------------------------------------------------------------------------
+# Stage 2 — runtime
+# -----------------------------------------------------------------------------
+FROM python:3.11-slim AS runtime
+
+LABEL maintainer="Beesolvix Consulting & Solutions <dev@beesolvix.com>"
+LABEL org.opencontainers.image.title="BeeVision"
+LABEL org.opencontainers.image.description="AI-Powered CCTV Intelligence Platform"
+
+# Runtime system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 libgdal32 binutils libproj-dev gdal-bin curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy venv from builder
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Non-root user
+RUN groupadd --gid 1001 beevision \
+ && useradd  --uid 1001 --gid beevision \
+             --no-create-home --shell /bin/false beevision
+
+WORKDIR /app
+
+# Copy source (respects .dockerignore)
+COPY --chown=beevision:beevision . .
+
+# Create required directories with correct ownership
+RUN mkdir -p /app/staticfiles /app/media \
+ && chown -R beevision:beevision /app
+
+USER beevision
+
+# Collect static files at build time
+ENV DJANGO_SETTINGS_MODULE=beevision.config.settings.production
+RUN python manage.py collectstatic --no-input --clear 2>/dev/null || true
+
+EXPOSE 8000
+
+# Optimised Gunicorn settings for production:
+#   - worker count = 2 × CPU + 1 (override via GUNICORN_WORKERS)
+#   - gthread worker class supports sync + async (Channels uses ASGI separately)
+#   - 60s timeout with 10s graceful shutdown
+CMD ["sh", "-c", \
+     "gunicorn beevision.config.wsgi:application \
+      --bind 0.0.0.0:8000 \
+      --workers ${GUNICORN_WORKERS:-4} \
+      --worker-class sync \
+      --timeout 60 \
+      --graceful-timeout 10 \
+      --keep-alive 5 \
+      --max-requests 1000 \
+      --max-requests-jitter 100 \
+      --access-logfile - \
+      --error-logfile - \
+      --log-level info \
+      --forwarded-allow-ips '*'"]

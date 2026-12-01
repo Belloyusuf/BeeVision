@@ -1,0 +1,88 @@
+{
+  "uid": "beevision-cameras",
+  "title": "BeeVision — Camera Infrastructure",
+  "description": "Camera connectivity, health check results, and stream session metrics",
+  "tags": ["beevision", "cameras"],
+  "timezone": "utc",
+  "refresh": "30s",
+  "time": { "from": "now-3h", "to": "now" },
+  "schemaVersion": 38,
+  "panels": [
+    {
+      "id": 1, "type": "piechart", "title": "Cameras by Status",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 8 },
+      "targets": [
+        { "expr": "django_model_total_objects{model=\"camera\", status=\"connected\"}",   "legendFormat": "Connected" },
+        { "expr": "django_model_total_objects{model=\"camera\", status=\"authorized\"}",  "legendFormat": "Authorized" },
+        { "expr": "django_model_total_objects{model=\"camera\", status=\"offline\"}",     "legendFormat": "Offline" },
+        { "expr": "django_model_total_objects{model=\"camera\", status=\"registered\"}",  "legendFormat": "Registered" },
+        { "expr": "django_model_total_objects{model=\"camera\", status=\"disabled\"}",    "legendFormat": "Disabled" }
+      ]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Total Cameras",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "targets": [{ "expr": "sum(django_model_total_objects{model=\"camera\"})", "legendFormat": "Total" }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "fixed", "fixedColor": "blue" } } }
+    },
+    {
+      "id": 3, "type": "stat", "title": "Cameras Offline",
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "targets": [{ "expr": "django_model_total_objects{model=\"camera\", status=\"offline\"}", "legendFormat": "Offline" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": { "mode": "absolute", "steps": [{"value": 0, "color": "green"}, {"value": 1, "color": "yellow"}, {"value": 5, "color": "red"}] }
+        }
+      }
+    },
+    {
+      "id": 4, "type": "stat", "title": "Active Stream Sessions",
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "targets": [{ "expr": "django_model_total_objects{model=\"streamsession\", state=\"active\"}", "legendFormat": "Active" }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "fixed", "fixedColor": "green" } } }
+    },
+    {
+      "id": 5, "type": "stat", "title": "Gateways Active",
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "targets": [{ "expr": "django_model_total_objects{model=\"gateway\", status=\"active\"}", "legendFormat": "Active" }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "fixed", "fixedColor": "green" } } }
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "Camera Offline Events (Rate)",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [{
+        "expr": "rate(django_model_inserts_total{model=\"camerahealthcheck\", status=\"offline\"}[5m])",
+        "legendFormat": "Offline events/s"
+      }],
+      "fieldConfig": { "defaults": { "unit": "reqps", "color": { "mode": "fixed", "fixedColor": "red" } } }
+    },
+    {
+      "id": 11, "type": "timeseries", "title": "Stream Sessions Started vs Ended",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "rate(django_model_inserts_total{model=\"streamsession\"}[5m])", "legendFormat": "Started/s" },
+        { "expr": "rate(django_model_inserts_total{model=\"streamsession\", state=\"ended\"}[5m])", "legendFormat": "Ended/s" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps" } }
+    },
+    {
+      "id": 20, "type": "timeseries", "title": "Health Check Cycle Duration",
+      "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 },
+      "targets": [{
+        "expr": "celery_task_runtime_seconds{task=\"camera_connectors.run_health_checks\"}",
+        "legendFormat": "Health check duration"
+      }],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 21, "type": "timeseries", "title": "Analytics Events Ingested (Rate)",
+      "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 },
+      "targets": [{
+        "expr": "rate(django_model_inserts_total{model=\"analyticsevent\"}[5m])",
+        "legendFormat": "Events/s"
+      }],
+      "fieldConfig": { "defaults": { "unit": "reqps" } }
+    }
+  ]
+}

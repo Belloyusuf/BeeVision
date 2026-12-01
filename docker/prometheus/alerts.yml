@@ -1,0 +1,223 @@
+# =============================================================================
+# BeeVision — Prometheus alert rules
+# See INFRASTRUCTURE_REQUIREMENTS.md §8.2 for threshold rationale.
+# =============================================================================
+
+groups:
+
+  # ---------------------------------------------------------------------------
+  # Application health
+  # ---------------------------------------------------------------------------
+  - name: beevision_application
+    rules:
+
+      - alert: BeeVisionWebDown
+        expr: up{job="beevision_django"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team:     ops
+        annotations:
+          summary: "BeeVision web service is DOWN"
+          description: "The Django web service has been unreachable for > 1 minute. Deployment may have failed."
+          runbook: "docs/runbooks/web_down.md"
+
+      - alert: BeeVisionHighErrorRate
+        expr: >
+          rate(django_http_responses_total_by_status_view_method_total{status=~"5.."}[5m])
+          /
+          rate(django_http_responses_total_by_status_view_method_total[5m])
+          > 0.01
+        for: 2m
+        labels:
+          severity: warning
+          team:     ops
+        annotations:
+          summary: "High HTTP 5xx error rate ({{ $value | humanizePercentage }})"
+          description: "More than 1% of requests are returning 5xx errors over the last 5 minutes."
+          runbook: "docs/runbooks/high_error_rate.md"
+
+      - alert: BeeVisionSlowResponses
+        expr: >
+          histogram_quantile(0.95,
+            rate(django_http_requests_latency_seconds_by_view_method_bucket[5m])
+          ) > 2.0
+        for: 5m
+        labels:
+          severity: warning
+          team:     ops
+        annotations:
+          summary: "P95 response latency > 2s"
+          description: "95th percentile response time has exceeded 2 seconds for 5 minutes."
+
+  # ---------------------------------------------------------------------------
+  # Celery workers
+  # ---------------------------------------------------------------------------
+  - name: beevision_celery
+    rules:
+
+      - alert: CeleryWorkerDown
+        expr: celery_workers_total < 1
+        for: 2m
+        labels:
+          severity: critical
+          team:     ops
+        annotations:
+          summary: "No Celery workers running"
+          description: "All Celery workers have stopped. Background tasks (health checks, notifications) are not processing."
+          runbook: "docs/runbooks/celery_down.md"
+
+      - alert: CeleryQueueBacklog
+        expr: celery_queue_length{queue="default"} > 500
+        for: 5m
+        labels:
+          severity: warning
+          team:     ops
+        annotations:
+          summary: "Celery queue backlog > 500 tasks ({{ $value }} tasks)"
+          description: "The default Celery queue has more than 500 pending tasks for 5 minutes. Workers may be saturated."
+
+      - alert: CeleryTaskFailureRate
+        expr: >
+          rate(celery_tasks_total{state="FAILURE"}[10m])
+          /
+          rate(celery_tasks_total[10m])
+          > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          team:     ops
+        annotations:
+          summary: "Celery task failure rate > 5%"
+          description: "More than 5% of Celery tasks are failing over the last 10 minutes."
+
+  # ---------------------------------------------------------------------------
+  # Database
+  # ---------------------------------------------------------------------------
+  - name: beevision_database
+    rules:
+
+      - alert: PostgreSQLDown
+        expr: up{job="postgresql"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team:     ops
+        annotations:
+          summary: "PostgreSQL is DOWN"
+          description: "The PostgreSQL database is unreachable. All platform functions will fail."
+          runbook: "docs/runbooks/db_down.md"
+
+      - alert: PostgreSQLHighConnections
+        expr: >
+          pg_stat_database_numbackends{datname="beevision"}
+          /
+          pg_settings_max_connections
+          > 0.80
+        for: 5m
+        labels:
+          severity: warning
+          team:     ops
+        annotations:
+          summary: "PostgreSQL connection pool > 80% ({{ $value | humanizePercentage }})"
+          description: "The database is using more than 80% of max_connections. Risk of connection exhaustion."
+
+      - alert: PostgreSQLReplicationLag
+        expr: pg_replication_lag > 300
+        for: 5m
+        labels:
+          severity: warning
+          team:     ops
+        annotations:
+          summary: "PostgreSQL replication lag > 5 minutes"
+          description: "The streaming replica is {{ $value | humanizeDuration }} behind primary."
+
+  # ---------------------------------------------------------------------------
+  # Storage
+  # ---------------------------------------------------------------------------
+  - name: beevision_storage
+    rules:
+
+      - alert: DiskSpaceWarning
+        expr: >
+          (node_filesystem_avail_bytes{mountpoint="/"}
+          / node_filesystem_size_bytes{mountpoint="/"})
+          < 0.20
+        for: 10m
+        labels:
+          severity: warning
+          team:     ops
+        annotations:
+          summary: "Disk space < 20% on {{ $labels.instance }}"
+          description: "Available disk space has dropped below 20% on the root filesystem."
+
+      - alert: DiskSpaceCritical
+        expr: >
+          (node_filesystem_avail_bytes{mountpoint="/"}
+          / node_filesystem_size_bytes{mountpoint="/"})
+          < 0.10
+        for: 5m
+        labels:
+          severity: critical
+          team:     ops
+        annotations:
+          summary: "CRITICAL: Disk space < 10% on {{ $labels.instance }}"
+          description: "Less than 10% disk space remaining. Immediate action required to prevent service failure."
+          runbook: "docs/runbooks/disk_critical.md"
+
+      - alert: MinIODown
+        expr: up{job="minio"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team:     ops
+        annotations:
+          summary: "MinIO object storage is DOWN"
+          description: "MinIO is unreachable. Evidence uploads and downloads will fail."
+
+  # ---------------------------------------------------------------------------
+  # Security
+  # ---------------------------------------------------------------------------
+  - name: beevision_security
+    rules:
+
+      - alert: EvidenceIntegrityFailure
+        expr: increase(django_http_responses_total_by_status_view_method_total{view=~".*evidence.*", status="500"}[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          team:     security
+        annotations:
+          summary: "Possible evidence integrity failure detected"
+          description: "Evidence-related 500 errors detected. May indicate a file integrity check failure. Investigate immediately."
+          runbook: "docs/runbooks/evidence_integrity.md"
+
+      - alert: HighLoginFailureRate
+        expr: >
+          rate(django_http_responses_total_by_status_view_method_total{view=~".*login.*", status="401"}[5m]) > 0.5
+        for: 3m
+        labels:
+          severity: warning
+          team:     security
+        annotations:
+          summary: "High login failure rate ({{ $value }} failures/sec)"
+          description: "More than 0.5 login failures per second over 3 minutes. Possible brute-force attempt."
+
+  # ---------------------------------------------------------------------------
+  # Camera infrastructure
+  # ---------------------------------------------------------------------------
+  - name: beevision_cameras
+    rules:
+
+      - alert: ManyCamerasOffline
+        expr: >
+          (django_model_inserts_total{model="camerahealthcheck", status="offline"}
+          / django_model_inserts_total{model="camerahealthcheck"})
+          > 0.10
+        for: 5m
+        labels:
+          severity: warning
+          team:     ops
+        annotations:
+          summary: "More than 10% of cameras are offline"
+          description: "The offline camera rate has exceeded 10% for 5 minutes. May indicate network issues."

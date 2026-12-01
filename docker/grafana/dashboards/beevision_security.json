@@ -1,0 +1,95 @@
+{
+  "uid": "beevision-security",
+  "title": "BeeVision — Security & Audit",
+  "description": "Authentication events, audit log activity, evidence integrity, and login security",
+  "tags": ["beevision", "security"],
+  "timezone": "utc",
+  "refresh": "60s",
+  "time": { "from": "now-24h", "to": "now" },
+  "schemaVersion": 38,
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Login Failures (Last Hour)",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "targets": [{
+        "expr": "increase(django_http_responses_total_by_status_view_method_total{view=~\".*login.*\", status=\"401\"}[1h])",
+        "legendFormat": "Failures"
+      }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": { "mode": "absolute", "steps": [{"value": 0, "color": "green"}, {"value": 10, "color": "yellow"}, {"value": 50, "color": "red"}] }
+        }
+      }
+    },
+    {
+      "id": 2, "type": "stat", "title": "Audit Records Written (Last Hour)",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "targets": [{
+        "expr": "increase(django_model_inserts_total{model=\"auditrecord\"}[1h])",
+        "legendFormat": "Audit records"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "fixed", "fixedColor": "blue" } } }
+    },
+    {
+      "id": 3, "type": "stat", "title": "Evidence Integrity Failures",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "targets": [{
+        "expr": "increase(django_http_responses_total_by_status_view_method_total{view=~\".*evidence.*\", status=\"500\"}[24h])",
+        "legendFormat": "Integrity failures"
+      }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": { "mode": "absolute", "steps": [{"value": 0, "color": "green"}, {"value": 1, "color": "red"}] },
+          "color": { "mode": "thresholds" }
+        }
+      }
+    },
+    {
+      "id": 4, "type": "stat", "title": "Evidence Exports (Last 24h)",
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "targets": [{
+        "expr": "increase(django_model_inserts_total{model=\"evidenceexport\"}[24h])",
+        "legendFormat": "Exports"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "fixed", "fixedColor": "orange" } } }
+    },
+    {
+      "id": 5, "type": "stat", "title": "Active Sessions",
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "targets": [{
+        "expr": "django_sessions_total",
+        "legendFormat": "Sessions"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "fixed", "fixedColor": "blue" } } }
+    },
+    {
+      "id": 6, "type": "stat", "title": "MFA-Enabled Users",
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "targets": [{
+        "expr": "django_model_total_objects{model=\"user\", mfa_enabled=\"true\"}",
+        "legendFormat": "MFA users"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "fixed", "fixedColor": "green" } } }
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "Login Success vs Failure Rate",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "rate(django_http_responses_total_by_status_view_method_total{view=~\".*login.*\", status=\"302\"}[5m])", "legendFormat": "Success/s" },
+        { "expr": "rate(django_http_responses_total_by_status_view_method_total{view=~\".*login.*\", status=\"401\"}[5m])", "legendFormat": "Failure/s" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps" } }
+    },
+    {
+      "id": 11, "type": "timeseries", "title": "Audit Log Write Rate",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "targets": [{
+        "expr": "rate(django_model_inserts_total{model=\"auditrecord\"}[5m])",
+        "legendFormat": "Audit writes/s"
+      }],
+      "fieldConfig": { "defaults": { "unit": "reqps" } }
+    }
+  ]
+}

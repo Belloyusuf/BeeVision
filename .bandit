@@ -1,0 +1,20 @@
+[bandit]
+# =============================================================================
+# BeeVision — Bandit SAST configuration
+# Run: bandit -r beevision/ -c .bandit
+# =============================================================================
+
+# Skip test directories (assert statements are intentional in tests)
+exclude_dirs = tests,beevision/apps/*/migrations,.venv,staticfiles
+
+# Tests to skip:
+#   B101: assert_used     — asserts are fine in tests (covered by exclude_dirs)
+#   B311: random          — we use random only for non-security purposes (layout slots)
+#   B404: import_subprocess — subprocess is used intentionally in scripts, not app code
+skips = B101,B311
+
+# Minimum severity level to report: LOW, MEDIUM, HIGH
+level = LOW
+
+# Minimum confidence level: LOW, MEDIUM, HIGH
+confidence = MEDIUM

@@ -177,3 +177,70 @@ nuke: ## Stop containers and delete ALL volumes (DESTRUCTIVE — loses all DB da
 	  || (echo "Aborted." && exit 1)
 	$(DC) down -v
 	@echo "All volumes deleted."
+
+# =============================================================================
+# Production deployment targets
+# =============================================================================
+deploy: ## Deploy to production (requires .env with production values)
+	@./scripts/deploy.sh
+
+deploy-skip-tests: ## Deploy to production without smoke tests (emergency use only)
+	@./scripts/deploy.sh --skip-tests
+
+rollback: ## Roll back to the previous deployed image
+	@./scripts/deploy.sh --rollback
+
+smoke-test: ## Run smoke tests against the running production environment
+	@./scripts/smoke_test.sh
+
+deployment-status: ## Show current deployment status and service health
+	@./scripts/check_deployment.sh
+
+prod-up: ## Start production stack (after first-time setup)
+	docker compose -f docker-compose.prod.yml up -d
+
+prod-down: ## Stop production stack
+	docker compose -f docker-compose.prod.yml down
+
+prod-logs: ## Tail production logs
+	docker compose -f docker-compose.prod.yml logs -f
+
+prod-migrate: ## Run migrations in production
+	docker compose -f docker-compose.prod.yml run --rm --no-deps web python manage.py migrate --no-input
+
+prod-createsuperuser: ## Create a superuser in production
+	docker compose -f docker-compose.prod.yml run --rm --no-deps web python manage.py createsuperuser
+
+# =============================================================================
+# Backup and recovery targets
+# =============================================================================
+backup: ## Run a full backup (database + config + evidence sync)
+	@./scripts/backup.sh
+
+restore: ## Restore database from backup: make restore BACKUP=/path/to/file
+	@./scripts/restore.sh --backup $(BACKUP)
+
+verify-backup: ## Verify a backup file without restoring to production: make verify-backup BACKUP=/path/to/file
+	@./scripts/verify_backup.sh --backup $(BACKUP)
+
+# =============================================================================
+# Security scanning targets
+# =============================================================================
+security-check: ## Run full security scan (bandit + pip-audit + ruff + Django check)
+	@./scripts/security_check.sh
+
+security-check-strict: ## Run security scan and fail on any HIGH finding
+	@./scripts/security_check.sh --fail-on-high
+
+sast: ## Run Bandit SAST only
+	bandit -r beevision/ -c .bandit
+
+semgrep: ## Run Semgrep custom rules (requires semgrep installed)
+	semgrep --config .semgrep.yml beevision/
+
+pip-audit: ## Run pip-audit dependency vulnerability scan
+	pip-audit -r requirements/production.txt --no-deps
+
+django-check: ## Run Django security deployment check
+	DJANGO_SETTINGS_MODULE=beevision.config.settings.production \
+	python manage.py check --deploy

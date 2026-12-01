@@ -1,0 +1,79 @@
+# =============================================================================
+# BeeVision — Prometheus configuration
+# Scrapes metrics from all platform services every 15 seconds.
+# Alert rules loaded from alerts.yml.
+# =============================================================================
+
+global:
+  scrape_interval:     15s
+  evaluation_interval: 15s
+  scrape_timeout:      10s
+  external_labels:
+    environment: production
+    platform:    beevision
+
+# Load alert rules
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+# Alertmanager (configure endpoint when available)
+# alerting:
+#   alertmanagers:
+#     - static_configs:
+#         - targets: ['alertmanager:9093']
+
+scrape_configs:
+
+  # --- Prometheus self-monitoring ---
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
+
+  # --- Django application (django-prometheus middleware) ---
+  - job_name: beevision_django
+    metrics_path: /metrics
+    static_configs:
+      - targets: [web:8000]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: beevision-web
+
+  # --- Daphne ASGI ---
+  - job_name: beevision_daphne
+    metrics_path: /metrics
+    static_configs:
+      - targets: [daphne:8001]
+
+  # --- Celery workers (via django-prometheus export via web) ---
+  # Celery metrics are exported by the Django app metrics endpoint
+  # under the celery_* namespace
+
+  # --- PostgreSQL (postgres_exporter) ---
+  # Add postgres_exporter service to docker-compose.prod.yml when available
+  # - job_name: postgresql
+  #   static_configs:
+  #     - targets: [postgres_exporter:9187]
+
+  # --- Redis (redis_exporter) ---
+  # - job_name: redis
+  #   static_configs:
+  #     - targets: [redis_exporter:9121]
+
+  # --- Nginx (nginx-prometheus-exporter) ---
+  # - job_name: nginx
+  #   static_configs:
+  #     - targets: [nginx_exporter:9113]
+
+  # --- MinIO ---
+  - job_name: minio
+    metrics_path: /minio/v2/metrics/cluster
+    static_configs:
+      - targets: [minio:9000]
+    scheme: http
+
+  # --- Node / host metrics (node_exporter) ---
+  # Install node_exporter on host, expose on port 9100
+  # - job_name: node
+  #   static_configs:
+  #     - targets: [host.docker.internal:9100]

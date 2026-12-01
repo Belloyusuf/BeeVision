@@ -1,0 +1,23 @@
+# =============================================================================
+# BeeVision — Production cron schedule
+#
+# Install on the production host:
+#   sudo cp docker/cron/beevision-cron /etc/cron.d/beevision
+#   sudo chmod 644 /etc/cron.d/beevision
+#
+# Adjust BEEVISION_DIR to match your deployment path.
+# =============================================================================
+
+SHELL=/bin/bash
+BEEVISION_DIR=/opt/beevision
+
+# --- Daily database backup at 02:00 UTC ---
+0 2 * * * beevision $BEEVISION_DIR/scripts/backup.sh >> $BEEVISION_DIR/logs/backup.log 2>&1
+
+# --- Monthly backup verification at 03:00 UTC on the 1st ---
+0 3 1 * * beevision $BEEVISION_DIR/scripts/verify_backup.sh \
+    --backup $(ls -t $BEEVISION_DIR/backups/db/beevision_*.gz.enc 2>/dev/null | head -1) \
+    >> $BEEVISION_DIR/logs/backup_verify.log 2>&1
+
+# --- Weekly backup log rotation (Sundays at 04:00 UTC) ---
+0 4 * * 0 beevision find $BEEVISION_DIR/logs -name "*.log" -mtime +90 -delete
