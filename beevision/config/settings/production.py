@@ -55,8 +55,16 @@ DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="beevision@beesolvix.c
 
 # ---------------------------------------------------------------------------
 # Static and media files — served via Nginx; collected to STATIC_ROOT
+# Django 5.2: STORAGES replaces the removed STATICFILES_STORAGE setting.
 # ---------------------------------------------------------------------------
-STATICFILES_STORAGE = "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"
+STORAGES = {  # noqa: F405
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
+    },
+}
 
 # ---------------------------------------------------------------------------
 # CORS — explicit origins only in production

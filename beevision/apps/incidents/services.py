@@ -99,7 +99,7 @@ def transition_incident(
             incident.resolution_summary = reason
 
     incident.save(update_fields=["status", "resolved_at", "resolution_summary", "updated_at"])
-
+ 
     _log_activity(incident, actor, "status_changed", {
         "from": old_status, "to": new_status, "reason": reason
     })

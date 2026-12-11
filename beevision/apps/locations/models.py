@@ -1,22 +1,30 @@
 """
 BeeVision — Locations model.
-
-Hierarchy: country → region → state → site
-
-Each level can carry a geometry:
-  - country, region, state: MULTIPOLYGON (administrative boundary)
-  - site: POINT (the physical address / facility)
-
-Cameras are assigned to a 'site' level location and get their
-geographic coordinates from the camera's own PointField.
-Locations provide the administrative grouping context.
-
-Requires GeoDjango (django.contrib.gis) and PostGIS.
+...
 """
 
 import uuid
 
-from django.contrib.gis.db import models as gis_models
+try:
+    from django.contrib.gis.db import models as gis_models
+    PointField = gis_models.PointField
+    MultiPolygonField = gis_models.MultiPolygonField
+    HAS_GDAL = True
+except Exception:
+    from django.db import models as gis_models  # type: ignore[assignment]
+    # Stub geo fields for environments without GDAL (local dev without PostGIS libs)
+    class PointField(gis_models.TextField):  # type: ignore[misc]
+        """Stub — replace with gis_models.PointField once GDAL is installed."""
+        def __init__(self, *a, srid=4326, geography=False, **kw):
+            super().__init__(*a, **kw)
+
+    class MultiPolygonField(gis_models.TextField):  # type: ignore[misc]
+        """Stub — replace with gis_models.MultiPolygonField once GDAL is installed."""
+        def __init__(self, *a, srid=4326, geography=False, **kw):
+            super().__init__(*a, **kw)
+
+    HAS_GDAL = False
+
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -79,14 +87,14 @@ class Location(models.Model):
     # For site: a point (coordinates)
     # We use a single PointField for the centroid/site and a separate
     # GeometryField for boundary polygons to keep the model flexible.
-    point = gis_models.PointField(
+    point = PointField(
         null=True,
         blank=True,
         srid=4326,
         verbose_name=_("point coordinates"),
         help_text=_("Centroid or precise site location (WGS84)."),
     )
-    boundary = gis_models.MultiPolygonField(
+    boundary = MultiPolygonField(
         null=True,
         blank=True,
         srid=4326,

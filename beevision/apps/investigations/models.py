@@ -81,6 +81,7 @@ class InvestigationCase(models.Model):
     investigators = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         through="CaseInvestigator",
+        through_fields=("case", "investigator"),
         related_name="investigation_cases",
         blank=True,
     )

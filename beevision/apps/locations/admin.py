@@ -3,7 +3,11 @@ BeeVision — Locations admin.
 """
 
 from django.contrib import admin
-from django.contrib.gis.admin import GISModelAdmin
+
+try:
+    from django.contrib.gis.admin import GISModelAdmin
+except Exception:
+    from django.contrib.admin import ModelAdmin as GISModelAdmin  # type: ignore[assignment]
 
 from .models import Location
 

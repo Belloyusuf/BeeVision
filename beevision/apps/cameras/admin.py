@@ -8,8 +8,11 @@ view_camera_credentials permission.
 """
 
 from django.contrib import admin
-from django.contrib.gis.admin import GISModelAdmin
-from django.utils.translation import gettext_lazy as _
+
+try:
+    from django.contrib.gis.admin import GISModelAdmin
+except Exception:
+    from django.contrib.admin import ModelAdmin as GISModelAdmin  # type: ignore[assignment]
 
 from .models import Camera, CameraCredential, CameraHealthCheck
 

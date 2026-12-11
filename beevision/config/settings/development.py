@@ -13,6 +13,33 @@ SECRET_KEY = "django-insecure-dev-only-key-do-not-use-in-production-beevision-20
 ALLOWED_HOSTS = ["*"]
 
 # ---------------------------------------------------------------------------
+# Local dev without GDAL: use standard postgres backend.
+# Install GDAL (sudo zypper install -y libgdal37 libgdal-drivers libgeos3_12_2
+# libgeos_c1 libproj25 gdal-bin) and remove these two overrides to restore
+# full GeoDjango support.
+# ---------------------------------------------------------------------------
+DATABASES["default"]["ENGINE"] = "django.db.backends.postgresql"  # noqa: F405
+
+# Remove django.contrib.gis until GDAL is available on this machine
+INSTALLED_APPS = [app for app in INSTALLED_APPS  # noqa: F405
+                  if app != "django.contrib.gis"]
+
+# ---------------------------------------------------------------------------
+# File storage — local filesystem in development (no S3/MinIO needed)
+# Django 5.2: STORAGES replaces the removed DEFAULT_FILE_STORAGE setting.
+# ---------------------------------------------------------------------------
+STORAGES = {  # noqa: F405 — imported via star-import from base
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+MEDIA_ROOT = BASE_DIR / "media"  # noqa: F405
+MEDIA_URL = "/media/"
+
+# ---------------------------------------------------------------------------
 # Dev-only apps
 # ---------------------------------------------------------------------------
 INSTALLED_APPS += [  # noqa: F405

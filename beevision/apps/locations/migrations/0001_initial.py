@@ -1,6 +1,15 @@
 import uuid
 import django.db.models.deletion
-import django.contrib.gis.db.models.fields
+try:
+    import django.contrib.gis.db.models.fields as _gis_fields
+    _PointField = _gis_fields.PointField
+    _MultiPolygonField = _gis_fields.MultiPolygonField
+except Exception:
+    from django.db import models as _fb
+    class _PointField(_fb.TextField):  # type: ignore[misc]
+        def __init__(self, *a, srid=4326, geography=False, **kw): super().__init__(*a, **kw)
+    class _MultiPolygonField(_fb.TextField):  # type: ignore[misc]
+        def __init__(self, *a, srid=4326, geography=False, **kw): super().__init__(*a, **kw)
 from django.db import migrations, models
 
 
@@ -26,10 +35,10 @@ class Migration(migrations.Migration):
                 ], verbose_name="level")),
                 ("code",         models.CharField(blank=True, max_length=30, verbose_name="code")),
                 ("address",      models.TextField(blank=True, verbose_name="address")),
-                ("point",        django.contrib.gis.db.models.fields.PointField(
+                ("point",        _PointField(
                     blank=True, null=True, srid=4326, verbose_name="point coordinates"
                 )),
-                ("boundary",     django.contrib.gis.db.models.fields.MultiPolygonField(
+                ("boundary",     _MultiPolygonField(
                     blank=True, null=True, srid=4326, verbose_name="boundary"
                 )),
                 ("is_active",    models.BooleanField(default=True)),

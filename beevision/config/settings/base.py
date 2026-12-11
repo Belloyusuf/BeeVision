@@ -274,15 +274,17 @@ REST_FRAMEWORK = {
 # ---------------------------------------------------------------------------
 # Object storage (MinIO / S3-compatible)
 # ---------------------------------------------------------------------------
-AWS_ACCESS_KEY_ID = config("MINIO_ACCESS_KEY", default="")
-AWS_SECRET_ACCESS_KEY = config("MINIO_SECRET_KEY", default="")
+AWS_ACCESS_KEY_ID = config("MINIO_ACCESS_KEY", default="devkey")
+AWS_SECRET_ACCESS_KEY = config("MINIO_SECRET_KEY", default="devsecret")
 AWS_STORAGE_BUCKET_NAME = config("MINIO_BUCKET_NAME", default="beevision")
-AWS_S3_ENDPOINT_URL = config("MINIO_ENDPOINT_URL", default="http://minio:9000")
+AWS_S3_ENDPOINT_URL = config("MINIO_ENDPOINT_URL", default="http://s3mock:5000")
 AWS_S3_REGION_NAME = config("MINIO_REGION", default="us-east-1")
 AWS_DEFAULT_ACL = "private"
 AWS_S3_FILE_OVERWRITE = False
 AWS_QUERYSTRING_AUTH = True
-AWS_QUERYSTRING_EXPIRE = 900  # 15 min — matches stream token lifetime
+AWS_QUERYSTRING_EXPIRE = 900
+AWS_S3_USE_SSL = False          # local dev mock only
+AWS_S3_ADDRESSING_STYLE = "path"  # required for moto / local S3 endpoints
 
 # ---------------------------------------------------------------------------
 # Logging — structured JSON

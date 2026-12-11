@@ -1,0 +1,16 @@
+# =============================================================================
+# BeeVision — Local PostGIS image
+# Built from the locally cached postgres:16 image so no new pull is needed.
+# Installs PostGIS 3 from the PostgreSQL APT repository.
+# =============================================================================
+
+FROM postgres:16
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+        postgresql-16-postgis-3 \
+        postgresql-16-postgis-3-scripts \
+ && rm -rf /var/lib/apt/lists/*
+
+# PostGIS creates its extension on first DB creation via initdb
+# The standard postgres:16 entrypoint handles everything else.

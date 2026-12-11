@@ -5,7 +5,11 @@ BeeVision — Location service layer.
 from typing import Optional
 import uuid
 
-from django.contrib.gis.geos import Point
+try:
+    from django.contrib.gis.geos import Point  # noqa: F401
+except Exception:
+    Point = None  # type: ignore[assignment,misc]
+
 from django.db.models import QuerySet
 
 from .models import Location, LocationLevel

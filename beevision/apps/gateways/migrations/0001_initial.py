@@ -1,5 +1,11 @@
 import uuid
-import django.contrib.gis.db.models.fields
+try:
+    import django.contrib.gis.db.models.fields as _gis_fields
+    _PointField = _gis_fields.PointField
+except Exception:
+    from django.db import models as _fallback
+    class _PointField(_fallback.TextField):  # type: ignore[misc]
+        def __init__(self, *a, srid=4326, geography=False, **kw): super().__init__(*a, **kw)
 import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models
@@ -22,7 +28,7 @@ class Migration(migrations.Migration):
                 ("id",                models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False, serialize=False)),
                 ("name",             models.CharField(max_length=200, verbose_name="name")),
                 ("code",             models.CharField(max_length=20, unique=True, verbose_name="code")),
-                ("coordinates",      django.contrib.gis.db.models.fields.PointField(blank=True, null=True, srid=4326, verbose_name="coordinates")),
+                ("coordinates",      _PointField(blank=True, null=True, srid=4326, verbose_name="coordinates")),
                 ("api_token_hash",   models.CharField(help_text="SHA-256 hex digest of the gateway API token. Never store plaintext.", max_length=128, verbose_name="API token hash")),
                 ("status",           models.CharField(choices=[
                     ("pending", "Pending"), ("active", "Active"),

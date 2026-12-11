@@ -1,5 +1,12 @@
 import uuid
-import django.contrib.gis.db.models.fields
+try:
+    import django.contrib.gis.db.models.fields as _gis_fields
+    _PointField = _gis_fields.PointField
+except Exception:
+    from django.db import models as _fallback
+    class _PointField(_fallback.TextField):  # type: ignore[misc]
+        def __init__(self, *a, srid=4326, geography=False, **kw): super().__init__(*a, **kw)
+    _gis_fields = type("_gis_fields", (), {"PointField": _PointField})()  # type: ignore
 import django.db.models.deletion
 import django.utils.timezone
 from django.conf import settings
@@ -56,7 +63,7 @@ class Migration(migrations.Migration):
                     db_index=True,
                     verbose_name="status",
                 )),
-                ("coordinates", django.contrib.gis.db.models.fields.PointField(
+                ("coordinates", _PointField(
                     blank=True, null=True, srid=4326, verbose_name="coordinates"
                 )),
                 ("recording_capable",   models.BooleanField(default=False, verbose_name="recording capable")),

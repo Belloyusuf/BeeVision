@@ -76,6 +76,7 @@ class Migration(migrations.Migration):
             model_name="investigationcase",
             name="investigators",
             field=models.ManyToManyField(blank=True, through="investigations.CaseInvestigator",
+                through_fields=("case", "investigator"),
                 related_name="investigation_cases", to=settings.AUTH_USER_MODEL),
         ),
 

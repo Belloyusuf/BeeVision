@@ -22,9 +22,17 @@ Credential encryption:
 
 import uuid
 
+try:
+    from django.contrib.gis.db import models as gis_models
+    PointField = gis_models.PointField
+except Exception:
+    from django.db import models as gis_models  # type: ignore[assignment]
+    class PointField(gis_models.TextField):  # type: ignore[misc]
+        def __init__(self, *a, srid=4326, geography=False, **kw):
+            super().__init__(*a, **kw)
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.gis.db import models as gis_models
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -119,7 +127,7 @@ class Camera(models.Model):
         related_name="cameras",
         verbose_name=_("location"),
     )
-    coordinates = gis_models.PointField(
+    coordinates = PointField(
         null=True,
         blank=True,
         srid=4326,

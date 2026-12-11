@@ -1,0 +1,15 @@
+# =============================================================================
+# BeeVision — Minimal S3-compatible storage mock (local dev only)
+# Built from the locally cached python:3.11-slim image.
+# Uses localstack's s3-only mode via the moto server library.
+# This is DEVELOPMENT ONLY — replace with real MinIO in production.
+# =============================================================================
+
+FROM python:3.11-slim
+
+RUN pip install --no-cache-dir "moto[server,s3]==5.0.26"
+
+EXPOSE 5000
+
+# Start the moto S3 server - fully S3-compatible API
+CMD ["python", "-m", "moto.server", "-H", "0.0.0.0", "-p", "5000"]
