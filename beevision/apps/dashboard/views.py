@@ -67,17 +67,31 @@ class CameraStatusWidget(View):
 
         from beevision.apps.cameras.services import get_camera_status_counts
         from beevision.apps.organizations.services import filter_by_org_scope
-        from beevision.apps.cameras.models import Camera
+        from beevision.apps.cameras.models import Camera, CameraStatus
+        from beevision.apps.locations.models import Location
 
         cameras_qs = filter_by_org_scope(Camera.objects.filter(is_active=True), request.user)
         counts = {}
-        from beevision.apps.cameras.models import CameraStatus
         for status in CameraStatus.values:
             counts[status] = cameras_qs.filter(status=status).count()
+
+        # Per-location active counts for the quick-links
+        active_qs = cameras_qs.filter(
+            status__in=[CameraStatus.AUTHORIZED, CameraStatus.CONNECTED]
+        ).exclude(location__isnull=True)
+
+        location_ids = list(active_qs.values_list("location_id", flat=True).distinct())
+        from beevision.apps.locations.models import Location
+        locations = Location.objects.filter(pk__in=location_ids, is_active=True).order_by("name")
+        location_counts = [
+            (loc.code, loc.name, active_qs.filter(location=loc).count())
+            for loc in locations
+        ]
 
         ctx = {
             "counts": counts,
             "total": sum(counts.values()),
+            "location_counts": location_counts,
         }
         return render(request, self.template_name, ctx)
 

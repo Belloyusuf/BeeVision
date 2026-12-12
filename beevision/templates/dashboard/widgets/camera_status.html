@@ -1,34 +1,50 @@
-{# Camera status widget — returned by HTMX, polled every 30s #}
+{% load video_tags %}
+{# Camera status widget — polled every 30s #}
 <div class="card">
   <div class="flex items-center justify-between mb-4">
     <h2 class="text-base font-semibold text-white">Camera Status</h2>
-    <span class="text-2xl font-bold text-white">{{ total }}</span>
+    <a href="{% url 'video_management:camera_wall' %}?location=all"
+       class="text-xs text-amber-400 hover:text-amber-300">View all →</a>
   </div>
 
-  <div class="grid grid-cols-4 gap-3 text-center">
+  {# Overall status strip #}
+  <div class="grid grid-cols-4 gap-2 text-center mb-4">
     <div>
       <div class="text-xl font-bold text-green-400">{{ counts.connected|default:0 }}</div>
-      <div class="text-xs text-gray-500 mt-0.5">Connected</div>
+      <div class="text-xs text-gray-500">Connected</div>
     </div>
     <div>
       <div class="text-xl font-bold text-blue-400">{{ counts.authorized|default:0 }}</div>
-      <div class="text-xs text-gray-500 mt-0.5">Authorized</div>
+      <div class="text-xs text-gray-500">Authorized</div>
     </div>
     <div>
       <div class="text-xl font-bold text-red-400">{{ counts.offline|default:0 }}</div>
-      <div class="text-xs text-gray-500 mt-0.5">Offline</div>
+      <div class="text-xs text-gray-500">Offline</div>
     </div>
     <div>
-      <div class="text-xl font-bold text-yellow-400">
-        {{ counts.authorization_pending|default:0 }}
-      </div>
-      <div class="text-xs text-gray-500 mt-0.5">Pending</div>
+      <div class="text-xl font-bold text-yellow-400">{{ counts.authorization_pending|default:0 }}</div>
+      <div class="text-xs text-gray-500">Pending</div>
     </div>
   </div>
 
-  <div class="mt-4 pt-3 border-t border-gray-800 flex justify-between text-xs text-gray-500">
+  {# Per-location quick links #}
+  {% if location_counts %}
+    <div class="border-t border-gray-800 pt-3 space-y-1.5">
+      <p class="text-xs text-gray-600 uppercase tracking-wide mb-2">By Location</p>
+      {% for loc_code, loc_name, count in location_counts %}
+        <a href="{% url 'video_management:camera_wall' %}?location={{ loc_code }}"
+           class="flex items-center justify-between hover:bg-gray-800 rounded px-2 py-1 group transition-colors">
+          <span class="text-xs text-gray-300 group-hover:text-white">{{ loc_name }}</span>
+          <span class="text-xs font-semibold {% if count > 0 %}text-green-400{% else %}text-gray-600{% endif %}">
+            {{ count }}
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="mt-3 pt-2 border-t border-gray-800 flex justify-between text-xs text-gray-600">
     <span>Registered: {{ counts.registered|default:0 }}</span>
-    <span>Unsupported: {{ counts.unsupported|default:0 }}</span>
     <span>Disabled: {{ counts.disabled|default:0 }}</span>
   </div>
 </div>

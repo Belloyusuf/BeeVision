@@ -1,0 +1,22 @@
+{# Camera grid fragment — reused by camera_wall.html #}
+<div class="grid {{ grid_classes }} gap-2 w-full"
+     style="height: calc(100vh - 11rem);">
+  {% for camera in cameras %}
+    <div class="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden relative group"
+         hx-get="{% url 'video_management:wall_cell' camera.code %}"
+         hx-trigger="load"
+         hx-target="this"
+         hx-swap="innerHTML">
+      {# Loading skeleton while HTMX fetches the stream #}
+      <div class="absolute inset-0 flex flex-col items-center justify-center gap-1">
+        <div class="text-xs text-gray-600 font-mono">{{ camera.code }}</div>
+        <div class="text-xs text-gray-700 animate-pulse">connecting…</div>
+        {% if camera.location %}
+          <div class="text-xs text-gray-700">{{ camera.location.name }}</div>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-span-full text-center py-16 text-gray-500 text-sm">No cameras.</div>
+  {% endfor %}
+</div>

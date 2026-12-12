@@ -1,10 +1,9 @@
 {% extends "base/base.html" %}
-{% load static %}
+{% load static video_tags %}
 
 {% block title %}Live View{% endblock %}
 
 {% block extra_head %}
-{# HLS.js for browser-side HLS playback — vendored into static/js/ #}
 <script src="{% static 'js/hls.min.js' %}" defer></script>
 {% endblock %}
 
@@ -12,68 +11,155 @@
   <div class="mb-4 flex items-center justify-between flex-wrap gap-3">
     <div>
       <h1 class="text-xl font-bold text-white">Live View</h1>
-      <p class="text-xs text-gray-500">
-        Layout: <span class="text-gray-300">{{ layout.name }}</span>
-        &mdash; {{ layout.grid }} grid
+      <p class="text-xs text-gray-400">
+        {% if selected_location %}
+          {{ selected_location.name }}
+          &mdash; {{ cameras_in_view|length }} camera{{ cameras_in_view|length|pluralize }}
+          <a href="{% url 'video_management:camera_wall' %}" class="ml-2 text-amber-400 hover:text-amber-300">← Locations</a>
+        {% elif location_code == "all" %}
+          All Active Cameras &mdash; {{ cameras_in_view|length }} camera{{ cameras_in_view|length|pluralize }}
+          <a href="{% url 'video_management:camera_wall' %}" class="ml-2 text-amber-400 hover:text-amber-300">← Locations</a>
+        {% else %}
+          Select a location to view cameras
+        {% endif %}
       </p>
     </div>
-    <div class="flex gap-2">
-      {# Layout picker #}
-      {% if saved_layouts.count > 1 %}
-        <select id="layout-picker"
-                class="form-input text-sm py-1 px-2 w-40"
-                onchange="window.location = this.value">
-          {% for sl in saved_layouts %}
-            <option value="?layout={{ sl.pk }}" {% if sl.pk == layout.pk %}selected{% endif %}>
-              {{ sl.name }}
-            </option>
-          {% endfor %}
-        </select>
-      {% endif %}
 
-      {# Grid size buttons #}
-      <div class="flex rounded-md overflow-hidden border border-gray-700">
-        <a href="?grid=1x1" class="px-2 py-1 text-xs {% if layout.grid == '1x1' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">1</a>
-        <a href="?grid=2x2" class="px-2 py-1 text-xs {% if layout.grid == '2x2' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">4</a>
-        <a href="?grid=3x3" class="px-2 py-1 text-xs {% if layout.grid == '3x3' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">9</a>
-        <a href="?grid=4x4" class="px-2 py-1 text-xs {% if layout.grid == '4x4' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">16</a>
+    {% if cameras_in_view %}
+      <div class="flex gap-2 items-center">
+        {# Grid density — only shown when cameras are displayed #}
+        <div class="flex rounded-md overflow-hidden border border-gray-700 text-xs">
+          <a href="?location={{ location_code }}&grid=1x1"
+             class="px-2 py-1 {% if request.GET.grid == '1x1' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">1</a>
+          <a href="?location={{ location_code }}&grid=2x2"
+             class="px-2 py-1 {% if not request.GET.grid or request.GET.grid == '2x2' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">4</a>
+          <a href="?location={{ location_code }}&grid=3x3"
+             class="px-2 py-1 {% if request.GET.grid == '3x3' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">9</a>
+          <a href="?location={{ location_code }}&grid=4x4"
+             class="px-2 py-1 {% if request.GET.grid == '4x4' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">16</a>
+        </div>
       </div>
-    </div>
+    {% endif %}
   </div>
 {% endblock %}
 
 {% block content %}
-{# Camera grid — cells load independently via HTMX #}
-<div class="grid {{ grid_classes }} gap-2 w-full"
-     style="height: calc(100vh - 11rem);">
 
-  {% for camera in cameras_in_layout %}
-    {% if camera %}
-      <div class="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden relative group"
-           hx-get="{% url 'video_management:wall_cell' camera.code %}"
-           hx-trigger="load"
-           hx-target="this"
-           hx-swap="innerHTML">
-        {# Loading skeleton while HTMX fetches the cell #}
-        <div class="absolute inset-0 flex items-center justify-center">
-          <div class="text-center">
-            <div class="text-xs text-gray-600 font-mono">{{ camera.code }}</div>
-            <div class="mt-2 text-xs text-gray-700 animate-pulse">connecting…</div>
-          </div>
+{# ------------------------------------------------------------------ #}
+{# LOCATION PICKER — shown when no location is selected #}
+{# ------------------------------------------------------------------ #}
+{% if show_picker %}
+<div class="max-w-5xl">
+
+  {# All Active shortcut #}
+  {% if total_active > 0 %}
+    <div class="mb-6">
+      <a href="{% url 'video_management:camera_wall' %}?location=all"
+         class="flex items-center gap-4 card hover:border-amber-500/50 hover:bg-gray-800/50 transition-all cursor-pointer group">
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-green-500/20 text-green-400 text-2xl shrink-0">
+          ▶
         </div>
-      </div>
-    {% else %}
-      {# Empty slot #}
-      <div class="bg-gray-900/30 border border-gray-800/50 rounded-lg flex items-center justify-center">
-        <span class="text-xs text-gray-700">Empty slot</span>
-      </div>
-    {% endif %}
-  {% empty %}
-    <div class="col-span-full text-center py-16 text-gray-500">
-      <p class="text-sm">No cameras in this layout.</p>
-      <p class="text-xs mt-1">Use the layout editor to add cameras.</p>
+        <div>
+          <p class="text-white font-semibold text-base">All Active Cameras</p>
+          <p class="text-sm text-gray-400">
+            View all <span class="text-green-400 font-semibold">{{ total_active }}</span>
+            connected and authorized camera{{ total_active|pluralize }} across all locations
+          </p>
+        </div>
+        <div class="ml-auto text-gray-600 group-hover:text-amber-400">→</div>
+      </a>
     </div>
-  {% endfor %}
+  {% endif %}
+
+  {# Location grid #}
+  <h2 class="text-sm font-semibold text-gray-400 mb-3 uppercase tracking-wide">Select Location</h2>
+
+  {% if active_locations %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {% for loc in active_locations %}
+        <a href="{% url 'video_management:camera_wall' %}?location={{ loc.code }}"
+           class="card hover:border-amber-500/50 hover:bg-gray-800/50 transition-all cursor-pointer group flex items-center gap-4">
+
+          {# Location icon #}
+          <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 text-xl shrink-0">
+            📷
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <p class="text-white font-semibold truncate">{{ loc.name }}</p>
+            <p class="text-xs text-gray-500 font-mono">{{ loc.code }}</p>
+            {% with count=location_counts|get_item:loc.code %}
+            <p class="text-sm mt-0.5">
+              <span class="text-green-400 font-semibold">{{ count }}</span>
+              <span class="text-gray-500"> camera{{ count|pluralize }}</span>
+            </p>
+            {% endwith %}
+          </div>
+
+          <div class="text-gray-600 group-hover:text-amber-400 ml-auto">→</div>
+        </a>
+      {% endfor %}
+    </div>
+
+  {% else %}
+    {# No cameras registered yet #}
+    <div class="card text-center py-16">
+      <div class="text-5xl mb-4">📷</div>
+      <h3 class="text-lg font-semibold text-white mb-2">No cameras registered yet</h3>
+      <p class="text-sm text-gray-400 mb-6 max-w-md mx-auto">
+        Register cameras with their locations to start viewing live streams.
+        Cameras must be authorized before they appear here.
+      </p>
+      <div class="text-xs text-gray-600 font-mono bg-gray-800 rounded-lg p-4 text-left max-w-lg mx-auto">
+        <p class="text-gray-400 mb-2"># Quick registration via management command:</p>
+        <p>python manage.py register_camera \</p>
+        <p class="ml-4">--code DUTSE-001 \</p>
+        <p class="ml-4">--name "Dutse Market Camera 1" \</p>
+        <p class="ml-4">--location NG-JI-DUTSE \</p>
+        <p class="ml-4">--rtsp-url rtsp://192.168.x.x:554/stream1 \</p>
+        <p class="ml-4">--username admin --password &lt;password&gt; \</p>
+        <p class="ml-4">--organization &lt;org-code&gt; --auto-authorize</p>
+      </div>
+    </div>
+  {% endif %}
 
 </div>
+
+{# ------------------------------------------------------------------ #}
+{# CAMERA GRID — shown when a location is selected #}
+{# ------------------------------------------------------------------ #}
+{% else %}
+
+  {% if cameras_in_view %}
+    {% with grid=request.GET.grid|default:"2x2" %}
+      {% if grid == "1x1" %}
+        {% with cols="grid-cols-1" %}
+          {% include "video_management/_camera_grid.html" with cameras=cameras_in_view grid_classes=cols %}
+        {% endwith %}
+      {% elif grid == "3x3" %}
+        {% include "video_management/_camera_grid.html" with cameras=cameras_in_view grid_classes="grid-cols-3" %}
+      {% elif grid == "4x4" %}
+        {% include "video_management/_camera_grid.html" with cameras=cameras_in_view grid_classes="grid-cols-4" %}
+      {% else %}
+        {% include "video_management/_camera_grid.html" with cameras=cameras_in_view grid_classes="grid-cols-2" %}
+      {% endif %}
+    {% endwith %}
+  {% else %}
+    <div class="card text-center py-16">
+      <div class="text-4xl mb-3">📡</div>
+      <h3 class="text-base font-semibold text-white mb-1">
+        No active cameras at
+        {% if selected_location %}{{ selected_location.name }}{% else %}this location{% endif %}
+      </h3>
+      <p class="text-sm text-gray-500">
+        Cameras must be in <span class="text-blue-400">authorized</span> or
+        <span class="text-green-400">connected</span> status to appear here.
+      </p>
+      <a href="{% url 'video_management:camera_wall' %}" class="btn-secondary text-xs mt-4 inline-flex">
+        ← Back to locations
+      </a>
+    </div>
+  {% endif %}
+
+{% endif %}
 {% endblock %}
