@@ -27,29 +27,25 @@ def get_user_org(user) -> Optional[Organization]:
         return None
 
 
-def get_accessible_org_ids(user) -> set[uuid.UUID]:
+def get_accessible_org_ids(user) -> list:
     """
-    Return the set of organization IDs the user can access.
-
-    Rules:
-      - Superusers and System/Security Administrators see all orgs.
-      - Other users see their own org and all its descendants.
-      - Users with no org assigned see nothing beyond their own record.
+    Return a list of organization IDs the user can access.
+    Returns a list (not a set) so it is safe to pass to Django ORM __in lookups.
     """
     if user.is_superuser:
-        return set(Organization.objects.filter(is_active=True).values_list("pk", flat=True))
+        return list(Organization.objects.filter(is_active=True).values_list("pk", flat=True))
 
     admin_roles = {"System Administrator", "Security Administrator"}
     user_roles = set(user.groups.values_list("name", flat=True))
     if user_roles & admin_roles:
-        return set(Organization.objects.filter(is_active=True).values_list("pk", flat=True))
+        return list(Organization.objects.filter(is_active=True).values_list("pk", flat=True))
 
     org = get_user_org(user)
     if not org:
-        return set()
+        return []
 
     descendants = org.get_all_descendants_ids()
-    return {org.pk} | descendants
+    return list({org.pk} | descendants)
 
 
 def filter_by_org_scope(queryset: QuerySet, user, org_field: str = "organization") -> QuerySet:

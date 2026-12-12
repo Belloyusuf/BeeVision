@@ -6,7 +6,7 @@
       <h1 class="text-xl font-bold text-white">Incidents</h1>
       <p class="text-xs text-gray-400">{{ total }} incident{{ total|pluralize }} in your scope</p>
     </div>
-    {% if request.user|has_perm:"accounts.add_incident" %}
+    {% if perms.accounts.add_incident %}
       <a href="{% url 'incidents:create' %}" class="btn-primary text-sm">+ New Incident</a>
     {% endif %}
   </div>

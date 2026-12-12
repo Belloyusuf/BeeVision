@@ -136,7 +136,7 @@
     </div>
 
     {# Recording search #}
-    {% if request.user|has_perm:"accounts.view_stream" %}
+    {% if perms.accounts.view_stream %}
     <div class="card">
       <h3 class="text-sm font-semibold text-white mb-3">Search recordings</h3>
       <form hx-get="{% url 'video_management:recording_search' camera.code %}"
