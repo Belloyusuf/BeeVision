@@ -338,6 +338,12 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
+        # Suppress Redis library maintenance notification probe noise
+        "redis": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
     },
 }
 
