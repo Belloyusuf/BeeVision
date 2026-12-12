@@ -66,9 +66,10 @@ STORAGES = {  # noqa: F405
     },
 }
 
-# ---------------------------------------------------------------------------
+# MFA mandatory in production
+BEEVISION_MFA_REQUIRED = True
+
 # CORS — explicit origins only in production
-# ---------------------------------------------------------------------------
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOWED_ORIGINS = config("CORS_ALLOWED_ORIGINS", default="", cast=lambda v: [h.strip() for h in v.split(",") if h.strip()])
 

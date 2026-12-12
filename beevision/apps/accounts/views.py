@@ -57,8 +57,11 @@ class LoginView(View):
             messages.error(request, _("Invalid username or password."))
             return render(request, self.template_name, {"form": form}, status=401)
 
-        # MFA check — if MFA is enabled, redirect to verification step
-        if user.mfa_enabled:
+        # MFA check — only redirect to verification if MFA is both enabled on
+        # the account AND required by the platform configuration.
+        from django.conf import settings as django_settings
+        mfa_required = getattr(django_settings, "BEEVISION_MFA_REQUIRED", True)
+        if mfa_required and user.mfa_enabled:
             request.session["_mfa_user_id"] = str(user.pk)
             # Log out the just-logged-in user; re-login happens after MFA
             from django.contrib.auth import logout as django_logout

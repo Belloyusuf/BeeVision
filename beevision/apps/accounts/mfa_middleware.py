@@ -65,6 +65,12 @@ class MFAEnforcementMiddleware:
         return self.get_response(request)
 
     def _should_enforce(self, request) -> bool:
+        # MFA enforcement is controlled by BEEVISION_MFA_REQUIRED setting.
+        # Set to False in development; True in production.
+        from django.conf import settings as django_settings
+        if not getattr(django_settings, "BEEVISION_MFA_REQUIRED", True):
+            return False
+
         if not request.user.is_authenticated:
             return False
 

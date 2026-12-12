@@ -33,9 +33,6 @@
 
       {# Grid size buttons #}
       <div class="flex rounded-md overflow-hidden border border-gray-700">
-        {% for label, grid in '1,1x1|4,2x2|9,3x3|16,4x4'|cut:' '|ljust:0|cut:' '|default:'4,2x2'|split:'|' %}
-        {% endfor %}
-        {# Simplified — rendered as links #}
         <a href="?grid=1x1" class="px-2 py-1 text-xs {% if layout.grid == '1x1' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">1</a>
         <a href="?grid=2x2" class="px-2 py-1 text-xs {% if layout.grid == '2x2' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">4</a>
         <a href="?grid=3x3" class="px-2 py-1 text-xs {% if layout.grid == '3x3' %}bg-amber-500 text-gray-950{% else %}text-gray-400 hover:bg-gray-800{% endif %}">9</a>

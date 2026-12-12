@@ -40,23 +40,7 @@ MEDIA_ROOT = BASE_DIR / "media"  # noqa: F405
 MEDIA_URL = "/media/"
 
 # ---------------------------------------------------------------------------
-# Dev-only apps
-# ---------------------------------------------------------------------------
-INSTALLED_APPS += [  # noqa: F405
-    "debug_toolbar",
-]
-
-MIDDLEWARE += [  # noqa: F405
-    "debug_toolbar.middleware.DebugToolbarMiddleware",
-]
-
-INTERNAL_IPS = ["127.0.0.1"]
-
-# ---------------------------------------------------------------------------
-# Database — override if using local postgres instead of Docker
-# ---------------------------------------------------------------------------
-# No overrides needed; docker-compose sets DB_* env vars.
-
+# Session
 # ---------------------------------------------------------------------------
 # Email — console backend in dev
 # ---------------------------------------------------------------------------

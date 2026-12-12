@@ -375,3 +375,8 @@ BEEVISION_SESSION_INACTIVITY_TIMEOUT = config(
 BEEVISION_MAX_LOGIN_ATTEMPTS = config("MAX_LOGIN_ATTEMPTS", default=5, cast=int)
 BEEVISION_LOCKOUT_DURATION = config("LOCKOUT_DURATION", default=900, cast=int)  # 15 min
 BEEVISION_STREAM_TOKEN_TTL = config("STREAM_TOKEN_TTL", default=900, cast=int)   # 15 min
+
+# ---------------------------------------------------------------------------
+# MFA toggle — set MFA_REQUIRED=True in production, False for local testing
+# ---------------------------------------------------------------------------
+BEEVISION_MFA_REQUIRED: bool = config("MFA_REQUIRED", default=False, cast=bool)
