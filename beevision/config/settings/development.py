@@ -13,16 +13,15 @@ SECRET_KEY = "django-insecure-dev-only-key-do-not-use-in-production-beevision-20
 ALLOWED_HOSTS = ["*"]
 
 # ---------------------------------------------------------------------------
-# Local dev without GDAL: use standard postgres backend.
-# Install GDAL (sudo zypper install -y libgdal37 libgdal-drivers libgeos3_12_2
-# libgeos_c1 libproj25 gdal-bin) and remove these two overrides to restore
-# full GeoDjango support.
+# GeoDjango — tell Django exactly where the native libraries are.
+# libgdal37, libgeos_c, libproj are installed on this machine.
 # ---------------------------------------------------------------------------
-DATABASES["default"]["ENGINE"] = "django.db.backends.postgresql"  # noqa: F405
+GDAL_LIBRARY_PATH  = "/usr/lib64/libgdal.so.37"
+GEOS_LIBRARY_PATH  = "/usr/lib64/libgeos_c.so.1"
+PROJ_LIBRARY_PATH  = "/usr/lib64/libproj.so.25"
 
-# Remove django.contrib.gis until GDAL is available on this machine
-INSTALLED_APPS = [app for app in INSTALLED_APPS  # noqa: F405
-                  if app != "django.contrib.gis"]
+# Use the PostGIS backend (GDAL is now available, so this works)
+# Remove the postgresql override that was blocking geo queries.
 
 # ---------------------------------------------------------------------------
 # File storage — local filesystem in development (no S3/MinIO needed)
